@@ -42,7 +42,6 @@ public class PlayerManager {
                 // Le joueur a pu quitter pendant la lecture : on ne garde pas ses données en mémoire
                 if (Bukkit.getPlayer(uuid) == null) return;
                 applyLoaded(uuid, completedItems);
-                plugin.getLogger().info("Données de série chargées pour le joueur " + uuid);
             });
         });
     }
@@ -67,7 +66,6 @@ public class PlayerManager {
             Map<String, Long> dataToSave = playerDataCache.remove(uuid);
             CompletableFuture.runAsync(() -> {
                 plugin.getDatabaseManager().saveCompletedItems(uuid, dataToSave);
-                plugin.getLogger().info("Données de série sauvegardées (async) pour le joueur " + uuid);
             });
         }
     }
@@ -80,7 +78,6 @@ public class PlayerManager {
         if (playerDataCache.containsKey(uuid)) {
             Map<String, Long> dataToSave = playerDataCache.get(uuid); // On ne retire pas du cache, car le serveur s'éteint
             plugin.getDatabaseManager().saveCompletedItems(uuid, dataToSave);
-            plugin.getLogger().info("Données de série sauvegardées (sync) pour le joueur " + uuid);
         }
     }
 

@@ -37,10 +37,16 @@ public class ShopManager {
             return;
         }
 
+        java.util.List<String> paused = new java.util.ArrayList<>();
         for (String catalogueId : mainSection.getKeys(false)) {
             ConfigurationSection catalogueSection = mainSection.getConfigurationSection(catalogueId);
             if (catalogueSection == null) continue;
 
+            if (plugin.getCollectionManager().getCollection(catalogueId) == null && plugin.getCollectionManager().isParked(catalogueId)) {
+                // Série d'événement rangée dans un sous-dossier de collections/ : en pause, ses objets attendent son retour
+                paused.add(catalogueId);
+                continue;
+            }
             if (plugin.getCollectionManager().getCollection(catalogueId) == null) {
                 // Une seule ligne par série absente (au lieu d'une par objet) avec la cause probable
                 plugin.getLogger().warning("La série '" + catalogueId + "' n'est pas chargée : ses " + catalogueSection.getKeys(false).size()
@@ -67,7 +73,8 @@ public class ShopManager {
             }
         }
         sellableItems = loaded;
-        plugin.getLogger().info(sellableItems.size() + " décoration(s) vendable(s) chargée(s) depuis shop.yml.");
+        plugin.getLogger().info(sellableItems.size() + " décoration(s) vendable(s) chargée(s) depuis shop.yml"
+            + (paused.isEmpty() ? "." : " (séries en pause : " + String.join(", ", paused) + ")."));
     }
 
     public Map<String, SellableItem> getSellableItems() {

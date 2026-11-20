@@ -70,6 +70,8 @@ plugins/SHDisplayEnhanced/
     └── <a href="src/main/resources/collections/ferme.yml">ferme.yml</a>
 </pre>
 
+Une série rangée dans un sous-dossier de `collections/` (par exemple `collections/evenements/noel_2026.yml`) est en pause : elle n'est pas chargée, et ses objets de `shop.yml` sont ignorés sans alerte jusqu'à son retour dans `collections/`.
+
 ## Compilation
 
 Java 25 et Maven :

@@ -54,6 +54,7 @@ public class CollectionManager {
             }
         }
         collections = loaded;
+        parked = parkedIds(collectionsDir);
         plugin.getLogger().info(collections.size() + " collection(s) chargée(s).");
     }
 
@@ -84,5 +85,27 @@ public class CollectionManager {
             return collection.getCollectionItems().get(itemId);
         }
         return null;
+    }
+
+    /** Séries mises de côté dans un sous-dossier de collections/ (événements hors saison) : jamais chargées, ignorées sans alerte. */
+    private java.util.Set<String> parked = java.util.Set.of();
+
+    public boolean isParked(String collectionId) {
+        return parked.contains(collectionId);
+    }
+
+    private static java.util.Set<String> parkedIds(File collectionsDir) {
+        java.util.Set<String> ids = new java.util.TreeSet<>();
+        File[] dirs = collectionsDir.listFiles(File::isDirectory);
+        if (dirs == null) return ids;
+        for (File dir : dirs) {
+            File[] files = dir.listFiles((d, name) -> name.endsWith(".yml"));
+            if (files == null) continue;
+            for (File file : files) {
+                String id = YamlConfiguration.loadConfiguration(file).getString("collection_id");
+                if (id != null && !id.isEmpty()) ids.add(id);
+            }
+        }
+        return ids;
     }
 }

@@ -52,8 +52,6 @@ public final class SHDisplayEnhanced extends JavaPlugin {
     @Override
     public void onEnable() {
         instance = this;
-        getLogger().info("========================================");
-        getLogger().info("SHDisplayEnhanced v" + getDescription().getVersion() + " s'active...");
 
         loadConfigurations();
         networkSettingsAtStart = networkSettings();
@@ -69,22 +67,14 @@ public final class SHDisplayEnhanced extends JavaPlugin {
         registerListeners();
 
         // --- CORRECTION MAJEURE : Recharger les données des joueurs déjà en ligne ---
-        getLogger().info("Rechargement des données pour les joueurs en ligne...");
         for (Player player : Bukkit.getOnlinePlayers()) {
             playerManager.loadPlayerData(player.getUniqueId());
         }
         // --- FIN DE LA CORRECTION ---
-
-        if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
-            getLogger().info("Hooked into PlaceholderAPI.");
-        }
-        getLogger().info("SHDisplayEnhanced a été activé avec succès !");
-        getLogger().info("========================================");
     }
 
     @Override
     public void onDisable() {
-        getLogger().info("Sauvegarde des données des joueurs en ligne...");
         if (playerManager != null) {
             for (Player player : Bukkit.getOnlinePlayers()) {
                 playerManager.savePlayerDataSync(player.getUniqueId());
@@ -97,7 +87,6 @@ public final class SHDisplayEnhanced extends JavaPlugin {
         if (databaseManager != null) {
             databaseManager.disconnect();
         }
-        getLogger().info("SHDisplayEnhanced a été désactivé.");
     }
 
     /**
@@ -257,7 +246,6 @@ public final class SHDisplayEnhanced extends JavaPlugin {
         }
 
         // Sauvegarde des données avant de recharger pour ne rien perdre
-        getLogger().info("Sauvegarde des données des joueurs avant rechargement...");
         for (Player player : Bukkit.getOnlinePlayers()) {
             playerManager.savePlayerDataSync(player.getUniqueId());
         }
@@ -269,7 +257,6 @@ public final class SHDisplayEnhanced extends JavaPlugin {
         shopManager.loadShopItems();
 
         // Recharge les données pour les joueurs en ligne après avoir tout rechargé
-        getLogger().info("Rechargement des données pour les joueurs en ligne après rechargement...");
         for (Player player : Bukkit.getOnlinePlayers()) {
             playerManager.loadPlayerData(player.getUniqueId());
         }

@@ -111,7 +111,6 @@ public final class NetworkDisplay {
             }
             plugin.getPlayerManager().applyLoaded(uuid, items);
             loaded.add(uuid);
-            plugin.getLogger().info("Données de série chargées pour le joueur " + uuid);
         });
     }
 

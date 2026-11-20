@@ -4,7 +4,9 @@
 #
 # Plugin : menu /deco des décorations (display) : séries à compléter en y plaçant les décorations,
 # récompense de chaque série terminée, boutique pour revendre les doubles. Les séries sont dans
-# collections/*.yml, les prix de vente dans shop.yml, les textes dans messages.yml.
+# collections/*.yml, les prix de vente dans shop.yml, les textes dans messages.yml. Une série rangée dans un
+# sous-dossier de collections/ (événement hors saison) est en pause : elle n'est pas chargée et ses objets de shop.yml
+# attendent son retour sans alerte dans la console.
 # Avec SHNetwork, les décorations enregistrées et les séries récompensées sont dans la base du réseau
 # (voir la section 'reseau' en bas du fichier).
 #

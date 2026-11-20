@@ -35,7 +35,6 @@ public class DatabaseManager {
             }
             String url = "jdbc:sqlite:" + dbFile.getAbsolutePath();
             connection = DriverManager.getConnection(url);
-            plugin.getLogger().info("Connexion à la base de données SQLite établie.");
             createTables();
         } catch (Exception e) {
             plugin.getLogger().log(Level.SEVERE, "Impossible de se connecter à la base de données SQLite !", e);
@@ -65,7 +64,6 @@ public class DatabaseManager {
         try {
             if (connection != null && !connection.isClosed()) {
                 connection.close();
-                plugin.getLogger().info("Connexion à la base de données SQLite fermée.");
             }
         } catch (SQLException e) {
             plugin.getLogger().log(Level.SEVERE, "Erreur lors de la fermeture de la connexion à la base de données.", e);
