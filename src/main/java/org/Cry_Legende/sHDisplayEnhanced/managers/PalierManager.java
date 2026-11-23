@@ -1,22 +1,29 @@
 package org.Cry_Legende.sHDisplayEnhanced.managers;
 
 import org.Cry_Legende.sHDisplayEnhanced.SHDisplayEnhanced;
+import org.Cry_Legende.sHDisplayEnhanced.model.Collection;
 import org.Cry_Legende.sHDisplayEnhanced.network.NetworkDisplay;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Paliers de collection : à chaque palier de décorations enregistrées (toutes séries confondues), une récompense.
- * Un palier déjà atteint avant son ajout est donné à la connexion suivante du joueur, une seule fois.
+ * Un palier déjà atteint est donné plus tard, une seule fois : à la connexion, à l'ouverture de /deco ou au prochain
+ * enregistrement, quand le joueur a la permission paliers.permission et assez de place dans son inventaire.
  */
 public class PalierManager {
 
@@ -26,7 +33,8 @@ public class PalierManager {
 
     private final SHDisplayEnhanced plugin;
     private volatile List<Palier> paliers = List.of();
-    private volatile Sound sound = Sound.UI_TOAST_CHALLENGE_COMPLETE;
+    /** Joueurs déjà prévenus, pendant cette session, que leurs paliers attendent la permission. */
+    private final Set<UUID> toldLocked = ConcurrentHashMap.newKeySet();
 
     public PalierManager(SHDisplayEnhanced plugin) {
         this.plugin = plugin;
@@ -49,8 +57,6 @@ public class PalierManager {
             }
         }
         paliers = List.copyOf(loaded.values());
-        Sound configured = org.Cry_Legende.sHDisplayEnhanced.config.ConfigManager.sound(plugin.getConfig().getString("paliers.son", "UI_TOAST_CHALLENGE_COMPLETE"));
-        sound = configured == null ? Sound.UI_TOAST_CHALLENGE_COMPLETE : configured;
     }
 
     public List<Palier> getPaliers() {
@@ -61,10 +67,37 @@ public class PalierManager {
         return plugin.getConfig().getBoolean("paliers.actif", true) && !paliers.isEmpty();
     }
 
-    /** Premier palier pas encore atteint, ou null quand tous le sont. */
-    public Palier next(int registered) {
+    /**
+     * Décorations que ce joueur peut enregistrer en tout : celles des séries chargées, plus celles qu'il a déjà
+     * enregistrées dans des séries en pause.
+     */
+    public int reachable(UUID uuid) {
+        Map<String, Collection> loaded = plugin.getCollectionManager().getAllCollections();
+        int total = 0;
+        for (Collection collection : loaded.values()) {
+            total += collection.getCollectionItems().size();
+        }
+        Map<String, Long> items = plugin.getPlayerManager().snapshot(uuid);
+        if (items != null) {
+            for (String key : items.keySet()) {
+                if (key.startsWith(PlayerManager.MARK_PREFIX)) continue;
+                int dot = key.indexOf('.');
+                if (dot > 0 && !loaded.containsKey(key.substring(0, dot))) total++;
+            }
+        }
+        return total;
+    }
+
+    /** Vrai si le palier se montre au joueur : atteignable, ou déjà obtenu. */
+    public boolean visible(UUID uuid, Palier palier) {
+        return palier.count() <= reachable(uuid) || plugin.getPlayerManager().hasPalier(uuid, palier.count());
+    }
+
+    /** Premier palier atteignable pas encore atteint, ou null. */
+    public Palier next(UUID uuid, int registered) {
+        int max = reachable(uuid);
         for (Palier palier : paliers) {
-            if (palier.count() > registered) return palier;
+            if (palier.count() > registered) return palier.count() <= max ? palier : null;
         }
         return null;
     }
@@ -74,6 +107,7 @@ public class PalierManager {
         if (!isEnabled()) return;
         long delay = Math.max(0, plugin.getConfig().getLong("paliers.delai-connexion-secondes", 5)) * 20L;
         UUID uuid = player.getUniqueId();
+        toldLocked.remove(uuid);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             Player online = Bukkit.getPlayer(uuid);
             if (online != null) check(online);
@@ -96,6 +130,22 @@ public class PalierManager {
             if (!players.hasPalier(uuid, palier.count())) due.add(palier);
         }
         if (due.isEmpty()) return;
+        String permission = plugin.getConfig().getString("paliers.permission", "");
+        if (permission != null && !permission.isBlank() && !player.hasPermission(permission)) {
+            if (toldLocked.add(uuid)) {
+                player.sendMessage(plugin.message("paliers_locked"));
+            }
+            return;
+        }
+        int free = 0;
+        for (ItemStack stack : player.getInventory().getStorageContents()) {
+            if (stack == null || stack.getType().isAir()) free++;
+        }
+        int needed = Math.max(0, plugin.getConfig().getInt("paliers.places-libres", 2));
+        if (free < needed) {
+            player.sendMessage(plugin.message("paliers_full").replace("%places%", plugin.getConfigManager().count(needed, "place")));
+            return;
+        }
         NetworkDisplay network = plugin.getNetwork();
         if (network == null) {
             for (Palier palier : due) {
@@ -124,24 +174,34 @@ public class PalierManager {
                 Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command.replace("%player%", player.getName()));
             }
         }
-        player.playSound(player.getLocation(), sound, 1f, 1f);
-        int registered = plugin.getPlayerManager().getRegisteredCount(player.getUniqueId());
-        String rewards = String.join("&7, ", won.stream().map(p -> String.join("&7, ", p.reward())).toList());
+        plugin.getConfigManager().play(player, "palier", Sound.UI_TOAST_CHALLENGE_COMPLETE);
+        UUID uuid = player.getUniqueId();
+        int registered = plugin.getPlayerManager().getRegisteredCount(uuid);
+        // récompenses identiques regroupées : « 2 LuckyBlocks Bleus ×4 »
+        Map<String, Integer> grouped = new LinkedHashMap<>();
+        for (Palier palier : won) {
+            for (String line : palier.reward()) grouped.merge(line, 1, Integer::sum);
+        }
+        String times = plugin.getConfig().getString("paliers.fois", " &7×%n");
+        List<String> parts = new ArrayList<>();
+        grouped.forEach((line, n) -> parts.add(n > 1 ? line + times.replace("%n", String.valueOf(n)) : line));
+        String rewards = ChatColor.translateAlternateColorCodes('&', String.join("&7, ", parts));
         String message = won.size() == 1
             ? plugin.message("palier_reached").replace("%palier%", String.valueOf(won.get(0).count()))
             : plugin.message("paliers_reached").replace("%from%", String.valueOf(won.get(0).count()))
                 .replace("%to%", String.valueOf(won.get(won.size() - 1).count()));
-        player.sendMessage(message.replace("%rewards%", ChatColor.translateAlternateColorCodes('&', rewards)));
-        Palier next = next(registered);
+        player.sendMessage(message.replace("%rewards%", rewards));
+        Palier next = next(uuid, registered);
         if (next != null) {
             player.sendMessage(plugin.message("palier_next")
-                .replace("%remaining%", String.valueOf(next.count() - registered))
+                .replace("%remaining%", plugin.getConfigManager().count(next.count() - registered, "decoration"))
+                .replace("%reward%", ChatColor.translateAlternateColorCodes('&', next.reward().isEmpty() ? "" : next.reward().get(0)))
                 .replace("%palier%", String.valueOf(next.count())));
         }
     }
 
     /** Paliers déjà donnés au joueur, pour /shdisplayenhanced info. */
-    public List<Integer> given(java.util.Map<String, Long> items) {
+    public List<Integer> given(Map<String, Long> items) {
         List<Integer> list = new ArrayList<>();
         for (String key : items.keySet()) {
             if (!key.startsWith(PlayerManager.PALIER_PREFIX)) continue;

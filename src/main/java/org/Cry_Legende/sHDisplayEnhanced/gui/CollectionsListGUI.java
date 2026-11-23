@@ -20,7 +20,7 @@ public class CollectionsListGUI extends AbstractGUI {
     private final ConfigManager configManager;
 
     public CollectionsListGUI(Player player, SHDisplayEnhanced plugin) {
-        super(player, 54, plugin.getConfigManager().text("gui.titles.series", "&8Séries de décorations"));
+        super(player, 54, plugin.getConfigManager().text("gui.titles.series", "&8&lDécorations &8| Séries"));
         this.plugin = plugin;
         this.playerManager = plugin.getPlayerManager();
         this.configManager = plugin.getConfigManager();
@@ -44,7 +44,9 @@ public class CollectionsListGUI extends AbstractGUI {
         int[] slots = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34};
         int slotIndex = 0;
 
-        for (Collection collection : collections.values()) {
+        List<Collection> ordered = new java.util.ArrayList<>(collections.values());
+        ordered.sort(java.util.Comparator.comparingInt(Collection::getOrder).thenComparing(Collection::getId));
+        for (Collection collection : ordered) {
             if (slotIndex >= slots.length) break;
 
             ItemStack displayItem = collection.getMenuItem().clone();
@@ -60,6 +62,7 @@ public class CollectionsListGUI extends AbstractGUI {
 
             if (meta != null && meta.hasLore()) {
                 List<String> newLore = meta.getLore().stream()
+                    .filter(line -> !(line.contains("%shde_completed_this_collection%") && completedText.isEmpty()))
                     .map(line -> ChatColor.translateAlternateColorCodes('&', line
                         .replace("%shde_progress_this_collection%", progress)
                         .replace("%shde_completed_this_collection%", completedText)))
@@ -72,7 +75,7 @@ public class CollectionsListGUI extends AbstractGUI {
             inventory.setItem(currentSlot, displayItem);
 
             actions.put(currentSlot, (event) -> {
-                player.playSound(player.getLocation(), configManager.getClickSound(), 1f, 1f);
+                configManager.play(player, "clic", configManager.getClickSound());
                 new SingleCollectionGUI(player, collection, plugin).open();
             });
 
@@ -81,7 +84,7 @@ public class CollectionsListGUI extends AbstractGUI {
 
         inventory.setItem(49, configManager.getBackButton());
         actions.put(49, (event) -> {
-            player.playSound(player.getLocation(), configManager.getClickSound(), 1f, 1f);
+            configManager.play(player, "clic", configManager.getClickSound());
             new MainMenuGUI(player, plugin).open();
         });
     }

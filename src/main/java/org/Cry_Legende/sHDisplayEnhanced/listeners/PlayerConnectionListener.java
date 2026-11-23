@@ -21,5 +21,6 @@ public class PlayerConnectionListener implements Listener {
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
         plugin.getPlayerManager().savePlayerData(event.getPlayer().getUniqueId());
+        org.Cry_Legende.sHDisplayEnhanced.gui.AbstractGUI.forget(event.getPlayer().getUniqueId());
     }
 }

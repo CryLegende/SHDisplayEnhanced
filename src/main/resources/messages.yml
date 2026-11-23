@@ -5,11 +5,13 @@
 # Les codes couleur utilisent '&'.
 #
 # Variables :
-#   %collection%  Nom de la série terminée (series_completed).
+#   %collection%, %rewards%  Nom de la série terminée et sa récompense (series_completed).
 #   %item%        Nom de la décoration (wrong_item, item_registered, item_registered_next, fusion_done).
-#   %registered%  Décorations enregistrées par le joueur (item_registered).
-#   %remaining%, %palier%  Décorations avant le prochain palier, et ce palier (item_registered_next, palier_next).
-#   %needed%, %from%  Doubles pris par une fusion, et leur rang (fusion_missing).
+#   %registered%  Décorations enregistrées par le joueur, mot compris (item_registered).
+#   %remaining%, %palier%, %reward%  Décorations avant le prochain palier (mot compris), ce palier et sa récompense
+#                 (item_registered_next, palier_next).
+#   %needed%, %from%, %to%  Doubles pris par une fusion (mot compris), leur rang et le rang obtenu (fusion_*).
+#   %places%      Cases libres qu'il faut pour recevoir un palier (paliers_full).
 #   %rewards%, %palier%, %from%, %to%  Récompenses et paliers atteints (palier_reached, paliers_reached).
 #   %players%, %added%, %present%  Bilan de /shdisplayenhanced import (import_done).
 #   %reason%      Cause de l'échec (import_failed, reload_error).
@@ -28,23 +30,28 @@ reload_error: "&7&l« &c&lSH &8&l» &cRechargement refusé&7 : &c%file%&7 est in
 reload_network: "&7&l« &e&lSH &8&l» &7La section &ereseau&7 a changé : elle ne sera prise en compte qu'au &eprochain redémarrage&7."
 
 # Menu des séries
-cursor_item_required: "&7&l« &c&lSH &8&l» &7Prenez la décoration sur votre &ccurseur &7puis cliquez sur sa case."
+cursor_item_required: "&7&l« &c&lSH &8&l» &7Il vous faut %item% &7dans votre inventaire."
 wrong_item: "&7&l« &c&lSH &8&l» &7Cette case attend %item%&7."
-item_registered: "&7&l« &a&lSH &8&l» %item% &7rejoint votre collection &8(%registered% enregistrées)&7."
-item_registered_next: "&7&l« &a&lSH &8&l» %item% &7rejoint votre collection. Encore &a%remaining% &7avant le palier &a%palier%&7."
-series_completed: "&7&l« &a&lSH &8&l» %collection% &7terminée, votre &arécompense &7est donnée."
+item_registered: "&7&l« &a&lSH &8&l» %item% &7rejoint votre collection &8(%registered%)&7."
+item_registered_next: "&7&l« &a&lSH &8&l» %item% &7rejoint votre collection. Plus que &a%remaining% &7avant %reward%&7."
+series_completed: "&7&l« &a&lSH &8&l» %collection% &7terminée, vous recevez %rewards%&7."
 
 # Menu de vente
 sell_item_missing: "&7&l« &c&lSH &8&l» &7Cette décoration n'est plus dans votre &cinventaire&7."
 
 # Fusion des doubles
 fusion_done: "&7&l« &a&lSH &8&l» &7Fusion réussie, vous obtenez %item%&7."
-fusion_missing: "&7&l« &c&lSH &8&l» &7Il faut &c%needed% doubles %from% &7déjà enregistrés dans votre inventaire."
+fusion_missing: "&7&l« &c&lSH &8&l» &7Il faut &c%needed% %from% &7déjà enregistrés dans votre inventaire."
+fusion_complete: "&7&l« &e&lSH &8&l» &7Vous avez déjà toutes les %to%&7, gardez ou vendez vos doubles."
+fusion_full: "&7&l« &c&lSH &8&l» &7Faites de la place dans votre &cinventaire &7pour recevoir la décoration."
+fusion_failed: "&7&l« &c&lSH &8&l» &7La fusion n'a pas pu se faire, vos doubles vous sont rendus."
 
 # Paliers de collection
 palier_reached: "&7&l« &a&lSH &8&l» &7Palier &a%palier% &7de collection atteint, vous recevez %rewards%&7."
 paliers_reached: "&7&l« &a&lSH &8&l» &7Paliers &a%from% à %to% &7de collection atteints, vous recevez %rewards%&7."
-palier_next: "&7&l« &e&lSH &8&l» &7Prochain palier dans &e%remaining% &7décorations enregistrées."
+palier_next: "&7&l« &e&lSH &8&l» &7Plus que &e%remaining% &7avant %reward%&7."
+paliers_locked: "&7&l« &e&lSH &8&l» &7Vos paliers de collection vous attendent, ils arrivent après &e4 heures de jeu&7."
+paliers_full: "&7&l« &6&lSH &8&l» &7Un palier de collection vous attend, libérez &6%places% &7dans votre inventaire."
 
 # Plusieurs serveurs (SHNetwork) : les décorations du joueur sont encore en cours de lecture
 data_loading: "&7&l« &e&lSH &8&l» &7Vos &edécorations &7se chargent, réessayez dans un instant."

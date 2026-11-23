@@ -17,7 +17,9 @@
 #            nom, sa description, ses enchantements et ses flags exacts, et une fusion ne le donne jamais.
 #   rang     Rang de la décoration (1 à 5). Sans 'rang', c'est le nombre de ✯ de son nom.
 #   slot, item  Case du menu de la série et objet attendu.
-# Une série avec 'fusion: false' (événement) n'entre pas dans les fusions et n'en sort pas.
+# Une série avec 'fusion: false' (événement) n'entre pas dans les fusions et n'en sort pas ; 'ordre' (plus petit
+# d'abord, 100 par défaut) la place dans les menus ; 'sources' (lignes) dit où s'obtiennent ses décorations, à la
+# place de gui.collection.sources.<rang>. La récompense d'une série n'est donnée qu'une fois par joueur.
 #
 # Commandes (la console peut les utiliser) :
 #   /deco (alias /decorations)        Ouvre le menu des décorations.
@@ -45,29 +47,51 @@ objets:
   # Vide : toutes les décorations sont reconnues à leur nom et leur description.
   cle-identifiant: "blockdisplaycreator:custom-block-material"
 
-# Fusion des doubles : un double est une décoration de l'inventaire que le joueur a déjà enregistrée.
+# Fusion des doubles : un double est une décoration de l'inventaire que le joueur a déjà enregistrée. Une fusion est
+# refusée quand le joueur a déjà toutes les décorations du rang au-dessus, et quand son inventaire n'a pas la place
+# de recevoir la décoration obtenue. Si la commande ne donne rien (identifiant 'bdc' faux), les doubles sont rendus.
 fusion:
   actif: true
   # Doubles d'un même rang pris par une fusion
   nombre: 5
   # Rang le plus haut qu'une fusion peut donner (les rangs au-dessus ne s'obtiennent pas par fusion)
   rang-maximum: 4
+  # Rang de départ à partir duquel une fusion demande un second clic de confirmation
+  confirmation-a-partir-du-rang: 3
+  # Rang de la décoration obtenue à partir duquel le titre titres.fusion s'affiche
+  titre-a-partir-du-rang: 3
   # Commande console qui donne la décoration obtenue. %bdc% = son identifiant, %player% = le joueur.
-  commande: "blockdisplaycreator custom-block give %bdc% %player% 1"
-  # Son joué au joueur après une fusion
-  son: "BLOCK_SMITHING_TABLE_USE"
+  commande: "blockdisplaycreator custom-block give %bdc% %player% 1 silent"
+
+# Vente des doubles (prix dans shop.yml)
+vente:
+  # Rang à partir duquel une vente demande un second clic de confirmation
+  confirmation-a-partir-du-rang: 4
 
 # Paliers de collection : une récompense à chaque nombre de décorations enregistrées (toutes séries, en pause
-# comprises). Un palier atteint avant son ajout est donné à la connexion suivante du joueur, une seule fois.
+# comprises). Un palier atteint et pas encore donné l'est à la connexion, à l'ouverture de /deco ou au prochain
+# enregistrement, une seule fois. On peut ajouter des paliers ; ne jamais changer le nombre d'un palier existant
+# (les paliers déjà donnés sont notés par leur nombre).
 paliers:
   actif: true
+  # Permission sans laquelle les paliers attendent (vide = aucune), par exemple celle donnée après des heures de jeu
+  permission: ""
+  # Cases vides qu'il faut dans l'inventaire pour recevoir un palier (sinon il attend et le joueur est prévenu)
+  places-libres: 2
   # Secondes entre l'arrivée du joueur et la remise des paliers qu'il a atteints hors ligne
   delai-connexion-secondes: 5
-  # Son joué au joueur quand il reçoit un palier
-  son: "UI_TOAST_CHALLENGE_COMPLETE"
-  # Nombre de décorations enregistrées : 'recompense' (lignes montrées dans les menus et dans le message) et
+  # Ajouté à une récompense reçue plusieurs fois d'un coup (%n = nombre de fois)
+  fois: " &7×%n"
+  # Un palier au-delà des décorations que le joueur peut enregistrer (séries chargées, plus celles déjà
+  # enregistrées dans les séries en pause) ne se montre pas.
+  # Nombre de décorations enregistrées : 'recompense' (lignes montrées dans les menus et les messages) et
   # 'commandes' (console, %player% = le joueur)
   liste:
+    1:
+      recompense:
+        - "&a1 émeraude"
+      commandes:
+        - "give %player% emerald 1"
     5:
       recompense:
         - "&a5 émeraudes"
@@ -79,8 +103,42 @@ paliers:
       commandes:
         - "give %player% diamond 1"
 
+# Sons joués au joueur (nom Bukkit ou clé minecraft:...). Vide = aucun son.
+sons:
+  clic: "UI_BUTTON_CLICK"
+  # Décoration enregistrée (sans palier atteint)
+  enregistrement: "ENTITY_PLAYER_LEVELUP"
+  # Action refusée (mauvaise décoration, pas assez de doubles…)
+  refus: "ENTITY_VILLAGER_NO"
+  vente: "ENTITY_VILLAGER_TRADE"
+  fusion: "BLOCK_SMITHING_TABLE_USE"
+  # Série terminée
+  serie: "UI_TOAST_CHALLENGE_COMPLETE"
+  # Palier reçu (un seul son, même pour plusieurs paliers d'un coup)
+  palier: "UI_TOAST_CHALLENGE_COMPLETE"
+
+# Titres à l'écran (titre, sous-titre ; vides = aucun titre). %item% = décoration obtenue ; %collection% et
+# %rewards% = série terminée et sa récompense.
+titres:
+  duree-ticks: 50
+  fusion:
+    titre: "&d&lFusion"
+    sous-titre: "%item%"
+  serie:
+    titre: "&a&lSérie terminée"
+    sous-titre: "%rewards%"
+
+# Singulier et pluriel des mots comptés dans les textes (« 1 double », « 3 doubles »)
+mots:
+  decoration: ["décoration", "décorations"]
+  double: ["double", "doubles"]
+  decoration_enregistree: ["décoration enregistrée", "décorations enregistrées"]
+  place: ["case", "cases"]
+
 gui:
   click_sound: "UI_BUTTON_CLICK"
+  # Deux clics d'un même joueur plus rapprochés n'en font qu'un (un double-clic ne compte jamais deux fois)
+  delai-entre-clics-ms: 300
   filler_item:
     material: GRAY_STAINED_GLASS_PANE
     name: " "
@@ -95,10 +153,10 @@ gui:
       material: PAPER
       name: "&c⤾ Retour"
       lore: []
-  # Titres des menus
+  # Titres des menus (celui d'une série est son gui.title)
   titles:
-    series: "&8Séries de décorations"
-    shop: "&8Vendre des décorations"
+    series: "&8&lDécorations &8| Séries"
+    shop: "&8&lDécorations &8| Vente"
   # Couleur et étoiles de chaque rang, dans les menus de fusion
   rangs:
     1: "&e✯"
@@ -106,15 +164,16 @@ gui:
     3: "&6✯✯✯"
     4: "&c✯✯✯✯"
     5: "&d✯✯✯✯✯"
-  # État d'une série dans la liste des séries (%shde_completed_this_collection%)
+  # État d'une série dans la liste des séries (%shde_completed_this_collection%) ; vide = ligne retirée
   collection_status:
     done: "&a✔ Série terminée"
-    in_progress: "&7Série en cours"
+    in_progress: ""
   collection:
     locked_item:
       material: GRAY_DYE
       name: "&cDécoration à enregistrer"
-      # %item_name% = nom de la décoration attendue
+      # %item_name% = nom de la décoration attendue. Une ligne avec %item_sources% se répète pour chaque ligne
+      # « d'où vient-elle » : 'sources' de la série, sinon gui.collection.sources.<rang>.
       lore:
         - "%item_name%"
         - ""
@@ -123,7 +182,29 @@ gui:
         - "&6alors votre inventaire &7et rejoint"
         - "&7votre collection pour toujours."
         - ""
-        - "&8&o(( &a&oCliquez avec la décoration sur le curseur &8&o))"
+        - "&7Elle s'obtient dans"
+        - "&8• %item_sources%"
+    # Ajouté quand le joueur porte la décoration : la case brille et un clic sans curseur l'enregistre en deux temps
+    held_lore:
+      - ""
+      - "&aVous l'avez dans votre inventaire."
+      - "&8&o(( &a&oCliquez pour l'enregistrer &8&o))"
+    held_confirm_lore:
+      - ""
+      - "&aVous l'avez dans votre inventaire."
+      - "&8&o(( &6&oCliquez encore, elle quittera votre inventaire &8&o))"
+    # D'où viennent les décorations de chaque rang (une série d'événement donne les siennes avec 'sources:')
+    sources:
+      1:
+        - "&fles box"
+      2:
+        - "&fles box"
+      3:
+        - "&fles box"
+      4:
+        - "&fles box"
+      5:
+        - "&fles box"
     # Ajouté sous une décoration enregistrée ; %date% = jour de l'enregistrement
     unlocked_lore:
       - ""
@@ -137,14 +218,16 @@ gui:
         - "&7de la série pour la recevoir."
         - ""
   main_menu:
-    title: "&lMenu &8| Décorations"
+    title: "&8&lDécorations"
     size: 27
-    # Lignes de %shde_next_palier_line% : %remaining% décorations avant le palier %palier%
-    paliers_next: "&7Encore &e%remaining% &7avant le palier &e%palier%&7."
+    # Lignes de %shde_next_palier_line% : %remaining% décorations avant le palier %palier%, %reward% sa récompense
+    paliers_next: "&7Encore &e%remaining% &7avant %reward%&7."
     paliers_all_done: "&aTous les paliers sont atteints."
+    # Ligne %shde_ready_line% (retirée quand aucune) : %ready% = décorations de l'inventaire pas encore enregistrées
+    ready_line: "&a%ready% &7de votre inventaire attendent leur case."
     # Variables : %shde_registered% (décorations enregistrées), %shde_global_progress% (pourcentage de toutes les
     # séries), %shde_collections_completed%, %shde_collections_total%, %shde_fusion_count% (doubles par fusion),
-    # %shde_next_palier%, %shde_next_palier_remaining%, %shde_next_palier_line%.
+    # %shde_next_palier%, %shde_next_palier_remaining%, %shde_next_palier_line%, %shde_ready_line%.
     # Un bouton absent n'est pas affiché ; fusion et paliers disparaissent aussi quand ils sont désactivés.
     items:
       collections:
@@ -156,6 +239,8 @@ gui:
           - "&7Enregistrez vos décorations et"
           - "&7terminez des séries pour gagner"
           - "&7leur récompense."
+          - ""
+          - "%shde_ready_line%"
           - ""
           - "&8&o(( &a&oCliquez pour voir les séries &8&o))"
       fusion:
@@ -196,14 +281,14 @@ gui:
         slot: 22
         lore:
           - ""
-          - "&e%shde_registered% &7décorations enregistrées"
+          - "&e%shde_registered%"
           - "&e%shde_collections_completed%&7/&6%shde_collections_total% &7séries terminées"
           - "&e%shde_global_progress%% &7de toutes les séries"
           - ""
           - "&7Posées sur votre île, vos décorations"
           - "&7font monter votre &aniveau d'île&7."
   fusion:
-    title: "&8Fusion des doubles"
+    title: "&8&lDécorations &8| Fusion"
     # %needed% = doubles pris par une fusion
     info:
       material: OAK_SIGN
@@ -216,16 +301,16 @@ gui:
         - "&d%needed% doubles &7d'un même rang donnent"
         - "&7une décoration du rang au-dessus, en"
         - "&7priorité une qui manque à votre collection."
-    # Un bouton par rang de départ. %from% et %to% = rangs (gui.rangs), %needed%, %have% = doubles sur le joueur,
-    # %state% = ligne 'ready' ou 'missing' (%missing% = doubles manquants). La ligne %shde_uses% devient, seulement
-    # quand la fusion est possible, la ligne 'uses_title' puis la liste des doubles qu'elle prendrait ('uses_line',
-    # %amount% et %item%) ; sinon elle disparaît avec la ligne vide qui la suit.
+    # Un bouton par rang de départ. %from% et %to% = rangs (gui.rangs), %needed%, %have% = doubles sur le joueur
+    # (« 3 doubles »), %state% = ligne 'ready', 'confirm', 'missing' (%missing% = doubles manquants) ou 'complete'.
+    # La ligne %shde_uses% devient, seulement quand la fusion est possible, la ligne 'uses_title' puis la liste des
+    # doubles qu'elle prendrait ('uses_line', %amount% et %item%) ; sinon elle disparaît avec la ligne vide qui la suit.
     button:
       material: SMITHING_TABLE
       name: "%from% &7➜ %to%"
       lore:
         - ""
-        - "&7Vous avez &f%have% &7doubles %from%&7."
+        - "&7Vous avez &f%have% %from%&7."
         - ""
         - "%shde_uses%"
         - ""
@@ -233,16 +318,18 @@ gui:
     uses_title: "&7Une fusion prend"
     uses_line: "&8• &f%amount% %item%"
     ready: "&8&o(( &a&oCliquez pour fusionner &8&o))"
-    missing: "&8&o(( &c&oIl vous manque %missing% doubles &8&o))"
+    confirm: "&8&o(( &6&oCliquez encore pour confirmer &8&o))"
+    missing: "&8&o(( &c&oIl vous manque %missing% &8&o))"
+    complete: "&8&o(( &7&oVous avez déjà toutes les %to% &8&o))"
   paliers:
-    title: "&8Paliers de collection"
-    # %registered% = décorations enregistrées, %next_line% = ligne paliers_next ou paliers_all_done
+    title: "&8&lDécorations &8| Paliers"
+    # %registered% = décorations enregistrées (« 12 enregistrées »), %next_line% = ligne paliers_next ou paliers_all_done
     info:
       material: NETHER_STAR
       name: "&6Paliers de collection"
       lore:
         - ""
-        - "&e%registered% &7décorations enregistrées"
+        - "&e%registered%"
         - "%next_line%"
     # Un objet par palier selon son état. %palier% = décorations du palier, %remaining% = celles qui manquent.
     # La ligne %shde_reward% devient les lignes de la récompense (ligne 'reward_line', %reward%).
@@ -262,7 +349,7 @@ gui:
         - ""
         - "%shde_reward%"
         - ""
-        - "&7Encore &e%remaining% &7décorations à enregistrer."
+        - "&7Encore &e%remaining% &7à enregistrer."
     locked:
       material: GRAY_DYE
       name: "&7Palier %palier%"
@@ -270,7 +357,7 @@ gui:
         - ""
         - "%shde_reward%"
         - ""
-        - "&8Encore %remaining% décorations à enregistrer."
+        - "&8Encore %remaining% à enregistrer."
     reward_line: "&8• %reward%"
   shop_info_item:
     material: OAK_SIGN
@@ -282,6 +369,15 @@ gui:
       - "&7est dans votre inventaire."
       - ""
       - "&8&o(( &e&oCliquez sur une décoration pour la vendre &8&o))"
+  # Dernière ligne d'une décoration à vendre qui attend son second clic
+  shop_confirm: "&8&o(( &6&oCliquez encore pour confirmer la vente &8&o))"
+  # Pages du menu de vente (%page%, %pages%)
+  shop_previous:
+    material: ARROW
+    name: "&7Page précédente &8(%page%/%pages%)"
+  shop_next:
+    material: ARROW
+    name: "&7Page suivante &8(%page%/%pages%)"
 
 # Plusieurs serveurs de jeu (SHNetwork). Sans SHNetwork, ou avec actif: false, rien de cette section n'est lu :
 # les décorations restent dans playerdata.db de ce serveur, écrites au moment où le joueur les enregistre.

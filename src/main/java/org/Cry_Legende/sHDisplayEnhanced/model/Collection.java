@@ -24,6 +24,10 @@ public class Collection {
     private final List<String> rewardDisplayLore;
     /** Faux pour une série dont les décorations n'entrent ni ne sortent d'une fusion (événements). */
     private final boolean fusion;
+    /** Lignes « d'où vient une décoration » propres à la série (événements), sinon celles du rang. */
+    private final List<String> sources;
+    /** Place de la série dans les menus (la plus petite d'abord). */
+    private final int order;
     private final Map<String, CollectionItem> collectionItems = new HashMap<>();
     private final Map<Integer, ItemStack> decorativeItems = new HashMap<>();
 
@@ -34,6 +38,8 @@ public class Collection {
         this.rewardCommands = config.getStringList("rewards.commands");
         this.rewardDisplayLore = config.getStringList("rewards.reward_display");
         this.fusion = config.getBoolean("fusion", true);
+        this.sources = config.getStringList("sources");
+        this.order = config.getInt("ordre", 100);
 
         this.menuItem = createMenuItem(config.getConfigurationSection("gui.menu_item"));
         loadItems(config.getConfigurationSection("items"));
@@ -118,6 +124,14 @@ public class Collection {
     public String getDisplayName() {
         ItemMeta meta = menuItem.getItemMeta();
         return meta != null && meta.hasDisplayName() ? meta.getDisplayName() : id;
+    }
+
+    public int getOrder() {
+        return order;
+    }
+
+    public List<String> getSources() {
+        return sources;
     }
 
     public boolean isFusion() {

@@ -25,7 +25,7 @@ public class PaliersGUI extends AbstractGUI {
     private final SHDisplayEnhanced plugin;
 
     public PaliersGUI(Player player, SHDisplayEnhanced plugin) {
-        super(player, 54, plugin.getConfigManager().text("gui.paliers.title", "&8Paliers de collection"));
+        super(player, 54, plugin.getConfigManager().text("gui.paliers.title", "&8&lDécorations &8| Paliers"));
         this.plugin = plugin;
     }
 
@@ -44,18 +44,20 @@ public class PaliersGUI extends AbstractGUI {
             }
         }
 
-        PalierManager.Palier next = paliers.next(registered);
+        PalierManager.Palier next = paliers.next(uuid, registered);
         Map<String, String> info = new HashMap<>();
-        info.put("%registered%", String.valueOf(registered));
+        info.put("%registered%", cfg.count(registered, "decoration_enregistree"));
         info.put("%next_line%", next == null
             ? cfg.text("gui.main_menu.paliers_all_done", "&aTous les paliers sont atteints.")
             : cfg.text("gui.main_menu.paliers_next", "&7Encore &e%remaining% &7avant le palier &e%palier%&7.")
-                .replace("%remaining%", String.valueOf(next.count() - registered)).replace("%palier%", String.valueOf(next.count())));
+                .replace("%remaining%", cfg.count(next.count() - registered, "decoration")).replace("%palier%", String.valueOf(next.count()))
+                .replace("%reward%", next.reward().isEmpty() ? "" : ChatColor.translateAlternateColorCodes('&', next.reward().get(0))));
         inventory.setItem(4, cfg.item("gui.paliers.info", info));
 
         int index = 0;
         for (PalierManager.Palier palier : paliers.getPaliers()) {
             if (index >= SLOTS.length) break;
+            if (!paliers.visible(uuid, palier)) continue;
             String state;
             if (plugin.getPlayerManager().hasPalier(uuid, palier.count())) {
                 state = "done";
@@ -66,13 +68,13 @@ public class PaliersGUI extends AbstractGUI {
             }
             Map<String, String> values = new HashMap<>();
             values.put("%palier%", String.valueOf(palier.count()));
-            values.put("%remaining%", String.valueOf(Math.max(0, palier.count() - registered)));
+            values.put("%remaining%", cfg.count(Math.max(0, palier.count() - registered), "decoration"));
             inventory.setItem(SLOTS[index++], withReward(cfg.item("gui.paliers." + state, values), palier));
         }
 
         inventory.setItem(49, cfg.getBackButton());
         actions.put(49, e -> {
-            player.playSound(player.getLocation(), cfg.getClickSound(), 1f, 1f);
+            cfg.play(player, "clic", cfg.getClickSound());
             new MainMenuGUI(player, plugin).open();
         });
     }

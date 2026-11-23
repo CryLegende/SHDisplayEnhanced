@@ -16,6 +16,8 @@ public class PlayerManager {
     /** Préfixe des lignes qui ne sont pas des décorations : « #palier.5 » = récompense du palier 5 donnée. */
     public static final String MARK_PREFIX = "#";
     public static final String PALIER_PREFIX = MARK_PREFIX + "palier.";
+    /** « #serie.grenouilles » = récompense de la série donnée (sans base partagée, qui la note elle-même). */
+    public static final String SERIES_PREFIX = MARK_PREFIX + "serie.";
 
     private final SHDisplayEnhanced plugin;
     // Lu et écrit depuis le thread principal et depuis les tâches asynchrones de chargement/sauvegarde
@@ -142,6 +144,15 @@ public class PlayerManager {
     /** Note la récompense du palier comme donnée et l'écrit dans playerdata.db (sans base partagée). */
     public void recordPalier(UUID uuid, int palier) {
         record(uuid, PALIER_PREFIX + palier, System.currentTimeMillis());
+    }
+
+    public boolean hasMark(UUID uuid, String mark) {
+        return playerDataCache.getOrDefault(uuid, Map.of()).containsKey(mark);
+    }
+
+    /** Note une marque (récompense donnée) et l'écrit tout de suite. */
+    public void recordMark(UUID uuid, String mark) {
+        record(uuid, mark, System.currentTimeMillis());
     }
 
     public long getCompletionDate(UUID uuid, String collectionId, String itemId) {

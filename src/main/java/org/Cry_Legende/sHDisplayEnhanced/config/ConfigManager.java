@@ -98,7 +98,9 @@ public class ConfigManager {
                     meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', fill(section.getString("name"), values)));
                 }
                 if (section.isSet("lore")) {
+                    // une ligne faite d'une seule variable vide disparaît
                     List<String> lore = section.getStringList("lore").stream()
+                        .filter(line -> !(values.containsKey(line.trim()) && values.get(line.trim()).isEmpty()))
                         .map(line -> ChatColor.translateAlternateColorCodes('&', fill(line, values)))
                         .collect(Collectors.toList());
                     meta.setLore(lore);
@@ -135,6 +137,27 @@ public class ConfigManager {
     /** Texte de config.yml avec ses couleurs. */
     public String text(String path, String def) {
         return ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString(path, def));
+    }
+
+    /** « 1 décoration », « 3 décorations » : nombre et mot de mots.<mot> (singulier, pluriel). */
+    public String count(long n, String word) {
+        List<String> forms = plugin.getConfig().getStringList("mots." + word);
+        String one = forms.isEmpty() ? word : forms.get(0);
+        String many = forms.size() > 1 ? forms.get(1) : one;
+        return n + " " + (n > 1 ? many : one);
+    }
+
+    /** Son sons.<cle> du config.yml, ou celui donné si la clé manque ou ne désigne aucun son. */
+    public Sound sound(String key, Sound def) {
+        Sound found = sound(plugin.getConfig().getString("sons." + key));
+        return found == null ? def : found;
+    }
+
+    /** Joue au joueur le son sons.<cle> ; une clé vide ne joue rien. */
+    public void play(org.bukkit.entity.Player player, String key, Sound def) {
+        String raw = plugin.getConfig().getString("sons." + key);
+        if (raw != null && raw.isBlank()) return;
+        player.playSound(player.getLocation(), sound(key, def), 1f, 1f);
     }
 
     /** Clé de données que porte l'objet d'une décoration (son identifiant), ou null. */

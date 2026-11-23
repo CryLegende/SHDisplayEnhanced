@@ -101,22 +101,68 @@ public class FusionManager {
         return list;
     }
 
-    /**
-     * Fusionne les doubles de ce rang (fil principal). Rend la décoration obtenue, ou null si le joueur n'a plus assez de
-     * doubles (rien n'est alors retiré).
-     */
-    public CollectionItem fuse(Player player, int rank) {
-        if (!isEnabled() || rank < 1 || rank >= maxRank()) return null;
+    /** Issue d'une fusion : la décoration obtenue, ou la raison du refus (rien n'est alors retiré). */
+    public enum Status { DONE, MISSING, COMPLETE, NO_ROOM, FAILED }
+
+    public record Result(Status status, CollectionItem item) {
+    }
+
+    /** Vrai quand le joueur a déjà enregistré toutes les décorations qu'une fusion de ce rang peut donner. */
+    public boolean complete(Player player, int rank) {
+        UUID uuid = player.getUniqueId();
         List<CollectionItem> results = results(rank);
-        if (results.isEmpty()) return null;
+        return !results.isEmpty() && results.stream()
+            .allMatch(d -> plugin.getPlayerManager().hasCompleted(uuid, d.getCollectionId(), d.getId()));
+    }
+
+    /**
+     * Fusionne les doubles de ce rang (fil principal). Refusée sans assez de doubles, quand le rang au-dessus est
+     * déjà complet, ou quand l'inventaire ne peut pas recevoir la décoration obtenue. Si la commande de remise ne
+     * donne rien, les doubles sont rendus.
+     */
+    public Result fuse(Player player, int rank) {
+        if (!isEnabled() || rank < 1 || rank >= maxRank()) return new Result(Status.FAILED, null);
+        List<CollectionItem> results = results(rank);
+        if (results.isEmpty()) return new Result(Status.FAILED, null);
+        if (complete(player, rank)) return new Result(Status.COMPLETE, null);
         Map<CollectionItem, Integer> picked = doubles(player, rank).pick(needed());
-        if (picked.isEmpty()) return null;
-        if (!remove(player.getInventory(), picked, rank)) return null;
+        if (picked.isEmpty()) return new Result(Status.MISSING, null);
+        PlayerInventory inventory = player.getInventory();
+        ItemStack[] before = cloneAll(inventory.getStorageContents());
+        if (!remove(inventory, picked, rank)) return new Result(Status.MISSING, null);
+        if (inventory.firstEmpty() < 0) {
+            // retirer des doubles d'une pile qui en garde n'a libéré aucune case : la décoration tomberait au sol
+            inventory.setStorageContents(before);
+            return new Result(Status.NO_ROOM, null);
+        }
         CollectionItem result = choose(player, results);
+        int had = held(inventory, result);
         String command = plugin.getConfig().getString("fusion.commande", "blockdisplaycreator custom-block give %bdc% %player% 1")
             .replace("%bdc%", result.getBdc()).replace("%player%", player.getName());
         Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
-        return result;
+        if (held(inventory, result) <= had) {
+            inventory.setStorageContents(before);
+            plugin.getLogger().severe("Fusion de " + player.getName() + " annulée, doubles rendus : la commande « " + command
+                + " » n'a pas donné " + result.getFullId() + " (identifiant bdc '" + result.getBdc() + "' inconnu ?).");
+            return new Result(Status.FAILED, null);
+        }
+        return new Result(Status.DONE, result);
+    }
+
+    private int held(PlayerInventory inventory, CollectionItem decoration) {
+        int n = 0;
+        for (ItemStack stack : inventory.getStorageContents()) {
+            if (plugin.getCollectionManager().identify(stack) == decoration) n += stack.getAmount();
+        }
+        return n;
+    }
+
+    private static ItemStack[] cloneAll(ItemStack[] contents) {
+        ItemStack[] copy = new ItemStack[contents.length];
+        for (int i = 0; i < contents.length; i++) {
+            copy[i] = contents[i] == null ? null : contents[i].clone();
+        }
+        return copy;
     }
 
     /** Retire les décorations choisies ; si l'inventaire a changé entre-temps, rien n'est retiré. */

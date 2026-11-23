@@ -174,11 +174,28 @@ public final class SHDisplayEnhanced extends JavaPlugin {
         return text.length() > 240 ? text.substring(0, 240) + "..." : text;
     }
 
-    /** Série terminée par un joueur : son et message, puis commandes de récompense de la série. */
+    /** Série terminée par un joueur : son, titre et message qui nomment la récompense, puis ses commandes. */
     public void grantSeries(Player player, Collection collection) {
-        player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
-        player.sendMessage(message("series_completed").replace("%collection%", collection.getDisplayName()));
+        configManager.play(player, "serie", Sound.UI_TOAST_CHALLENGE_COMPLETE);
+        String rewards = String.join("&7, ", collection.getRewardDisplayLore());
+        player.sendMessage(message("series_completed").replace("%collection%", collection.getDisplayName())
+            .replace("%rewards%", ChatColor.translateAlternateColorCodes('&', rewards)));
+        showTitle(player, "serie", java.util.Map.of("%collection%", collection.getDisplayName(),
+            "%rewards%", ChatColor.translateAlternateColorCodes('&', rewards)));
         collection.executeRewardCommands(player);
+    }
+
+    /** Titre titres.<cle> (titre, sous-titre) à l'écran du joueur ; un titre vide n'affiche rien. */
+    public void showTitle(Player player, String key, java.util.Map<String, String> values) {
+        String title = getConfig().getString("titres." + key + ".titre", "");
+        String subtitle = getConfig().getString("titres." + key + ".sous-titre", "");
+        if (title.isEmpty() && subtitle.isEmpty()) return;
+        for (java.util.Map.Entry<String, String> value : values.entrySet()) {
+            title = title.replace(value.getKey(), value.getValue());
+            subtitle = subtitle.replace(value.getKey(), value.getValue());
+        }
+        player.sendTitle(ChatColor.translateAlternateColorCodes('&', title), ChatColor.translateAlternateColorCodes('&', subtitle),
+            10, Math.max(20, getConfig().getInt("titres.duree-ticks", 50)), 15);
     }
 
     public NetworkDisplay getNetwork() {
