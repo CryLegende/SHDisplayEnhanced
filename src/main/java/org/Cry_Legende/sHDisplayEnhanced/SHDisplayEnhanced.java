@@ -6,6 +6,8 @@ import org.Cry_Legende.sHDisplayEnhanced.config.ConfigManager;
 import org.Cry_Legende.sHDisplayEnhanced.gui.GUIListener;
 import org.Cry_Legende.sHDisplayEnhanced.listeners.PlayerConnectionListener;
 import org.Cry_Legende.sHDisplayEnhanced.managers.CollectionManager;
+import org.Cry_Legende.sHDisplayEnhanced.managers.FusionManager;
+import org.Cry_Legende.sHDisplayEnhanced.managers.PalierManager;
 import org.Cry_Legende.sHDisplayEnhanced.managers.PlayerManager;
 import org.Cry_Legende.sHDisplayEnhanced.managers.ShopManager;
 import org.Cry_Legende.sHDisplayEnhanced.model.Collection;
@@ -44,6 +46,8 @@ public final class SHDisplayEnhanced extends JavaPlugin {
     private ShopManager shopManager;
     private DatabaseManager databaseManager;
     private PlayerManager playerManager;
+    private FusionManager fusionManager;
+    private PalierManager palierManager;
     private volatile FileConfiguration messages;
     private String networkSettingsAtStart = "";
     // Non nul seulement avec SHNetwork : décorations et récompenses de séries dans la base partagée
@@ -60,17 +64,19 @@ public final class SHDisplayEnhanced extends JavaPlugin {
         this.collectionManager = new CollectionManager(this);
         this.shopManager = new ShopManager(this);
         this.playerManager = new PlayerManager(this);
+        this.fusionManager = new FusionManager(this);
+        this.palierManager = new PalierManager(this);
         this.collectionManager.loadCollections();
         this.shopManager.loadShopItems();
+        this.palierManager.load();
         enableNetwork();
         registerCommands();
         registerListeners();
 
-        // --- CORRECTION MAJEURE : Recharger les données des joueurs déjà en ligne ---
+        // Joueurs déjà en ligne (chargement à chaud) : leurs décorations sont relues
         for (Player player : Bukkit.getOnlinePlayers()) {
             playerManager.loadPlayerData(player.getUniqueId());
         }
-        // --- FIN DE LA CORRECTION ---
     }
 
     @Override
@@ -171,7 +177,7 @@ public final class SHDisplayEnhanced extends JavaPlugin {
     /** Série terminée par un joueur : son et message, puis commandes de récompense de la série. */
     public void grantSeries(Player player, Collection collection) {
         player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
-        player.sendMessage(message("series_completed").replace("%collection%", collection.getId()));
+        player.sendMessage(message("series_completed").replace("%collection%", collection.getDisplayName()));
         collection.executeRewardCommands(player);
     }
 
@@ -255,6 +261,7 @@ public final class SHDisplayEnhanced extends JavaPlugin {
         configManager.load();
         collectionManager.loadCollections();
         shopManager.loadShopItems();
+        palierManager.load();
 
         // Recharge les données pour les joueurs en ligne après avoir tout rechargé
         for (Player player : Bukkit.getOnlinePlayers()) {
@@ -297,5 +304,13 @@ public final class SHDisplayEnhanced extends JavaPlugin {
 
     public PlayerManager getPlayerManager() {
         return playerManager;
+    }
+
+    public FusionManager getFusionManager() {
+        return fusionManager;
+    }
+
+    public PalierManager getPalierManager() {
+        return palierManager;
     }
 }

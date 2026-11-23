@@ -2,23 +2,32 @@
 #                SHDisplayEnhanced - Configuration Principale              #
 # ======================================================================== #
 #
-# Plugin : menu /deco des décorations (display) : séries à compléter en y plaçant les décorations,
-# récompense de chaque série terminée, boutique pour revendre les doubles. Les séries sont dans
-# collections/*.yml, les prix de vente dans shop.yml, les textes dans messages.yml. Une série rangée dans un
-# sous-dossier de collections/ (événement hors saison) est en pause : elle n'est pas chargée et ses objets de shop.yml
-# attendent son retour sans alerte dans la console.
-# Avec SHNetwork, les décorations enregistrées et les séries récompensées sont dans la base du réseau
-# (voir la section 'reseau' en bas du fichier).
+# Plugin : menu /deco des décorations (display). Le joueur enregistre ses décorations dans des séries (la décoration
+# enregistrée quitte son inventaire), reçoit la récompense de chaque série terminée et un palier de collection toutes
+# les N décorations enregistrées, fusionne ses doubles d'un même rang en une décoration du rang au-dessus et revend
+# ses doubles au serveur. Les séries sont dans collections/*.yml, les prix de vente dans shop.yml, les textes de chat
+# dans messages.yml. Une série rangée dans un sous-dossier de collections/ (événement hors saison) est en pause :
+# elle n'est pas chargée et ses objets de shop.yml attendent son retour sans alerte dans la console.
+# Avec SHNetwork, les décorations enregistrées, les séries récompensées et les paliers donnés sont dans la base du
+# réseau (voir la section 'reseau' en bas du fichier).
+#
+# Une décoration d'une série (collections/*.yml) se décrit par :
+#   bdc      Identifiant que porte son objet (clé 'objets.cle-identifiant'). L'objet est alors reconnu même si son nom
+#            ou sa description ont changé depuis, et la fusion peut le donner. Sans 'bdc', l'objet est reconnu à son
+#            nom, sa description, ses enchantements et ses flags exacts, et une fusion ne le donne jamais.
+#   rang     Rang de la décoration (1 à 5). Sans 'rang', c'est le nombre de ✯ de son nom.
+#   slot, item  Case du menu de la série et objet attendu.
+# Une série avec 'fusion: false' (événement) n'entre pas dans les fusions et n'en sort pas.
 #
 # Commandes (la console peut les utiliser) :
-#   /deco (alias /decorations)        Ouvre le menu des séries et de la boutique.
+#   /deco (alias /decorations)        Ouvre le menu des décorations.
 #   /shdisplayenhanced reload         Relit config.yml, messages.yml, shop.yml et collections/*.yml. Si un fichier est
 #                                     invalide, rien n'est rechargé et le fichier fautif est indiqué. Les décorations
 #                                     des joueurs ne sont pas touchées ; la section 'reseau' demande un redémarrage.
 #   /shdisplayenhanced import         Avec SHNetwork : copie playerdata.db dans la base du réseau,
 #                                     sans toucher aux décorations déjà présentes.
-#   /shdisplayenhanced info <joueur>  Affiche la progression d'un joueur : décorations par série, séries terminées
-#                                     et, avec SHNetwork, récompense déjà donnée.
+#   /shdisplayenhanced info <joueur>  Affiche la progression d'un joueur : décorations par série, séries terminées,
+#                                     paliers obtenus et, avec SHNetwork, récompense de série déjà donnée.
 #   Alias de /shdisplayenhanced : /shdeco, /shdisplay.
 #
 # Permissions :
@@ -30,12 +39,52 @@
 #
 # ======================================================================== #
 
+# Reconnaissance des objets de décoration
+objets:
+  # Clé de données (espace:nom) que porte l'objet d'une décoration, avec pour valeur son identifiant 'bdc'.
+  # Vide : toutes les décorations sont reconnues à leur nom et leur description.
+  cle-identifiant: "blockdisplaycreator:custom-block-material"
+
+# Fusion des doubles : un double est une décoration de l'inventaire que le joueur a déjà enregistrée.
+fusion:
+  actif: true
+  # Doubles d'un même rang pris par une fusion
+  nombre: 5
+  # Rang le plus haut qu'une fusion peut donner (les rangs au-dessus ne s'obtiennent pas par fusion)
+  rang-maximum: 4
+  # Commande console qui donne la décoration obtenue. %bdc% = son identifiant, %player% = le joueur.
+  commande: "blockdisplaycreator custom-block give %bdc% %player% 1"
+  # Son joué au joueur après une fusion
+  son: "BLOCK_SMITHING_TABLE_USE"
+
+# Paliers de collection : une récompense à chaque nombre de décorations enregistrées (toutes séries, en pause
+# comprises). Un palier atteint avant son ajout est donné à la connexion suivante du joueur, une seule fois.
+paliers:
+  actif: true
+  # Secondes entre l'arrivée du joueur et la remise des paliers qu'il a atteints hors ligne
+  delai-connexion-secondes: 5
+  # Son joué au joueur quand il reçoit un palier
+  son: "UI_TOAST_CHALLENGE_COMPLETE"
+  # Nombre de décorations enregistrées : 'recompense' (lignes montrées dans les menus et dans le message) et
+  # 'commandes' (console, %player% = le joueur)
+  liste:
+    5:
+      recompense:
+        - "&a5 émeraudes"
+      commandes:
+        - "give %player% emerald 5"
+    10:
+      recompense:
+        - "&b1 diamant"
+      commandes:
+        - "give %player% diamond 1"
+
 gui:
   click_sound: "UI_BUTTON_CLICK"
   filler_item:
     material: GRAY_STAINED_GLASS_PANE
     name: " "
-  no_collections_item: # La clé reste la même pour la compatibilité du code
+  no_collections_item:
     material: BARRIER
     name: "&cAucune série trouvée"
     lore:
@@ -44,92 +93,209 @@ gui:
   navigation:
     back_button:
       material: PAPER
-      name: "&C⤾ Retour &7(Clic)"
+      name: "&c⤾ Retour"
       lore: []
-  collection: # La clé reste la même
+  # Titres des menus
+  titles:
+    series: "&8Séries de décorations"
+    shop: "&8Vendre des décorations"
+  # Couleur et étoiles de chaque rang, dans les menus de fusion
+  rangs:
+    1: "&e✯"
+    2: "&b✯✯"
+    3: "&6✯✯✯"
+    4: "&c✯✯✯✯"
+    5: "&d✯✯✯✯✯"
+  # État d'une série dans la liste des séries (%shde_completed_this_collection%)
+  collection_status:
+    done: "&a✔ Série terminée"
+    in_progress: "&7Série en cours"
+  collection:
     locked_item:
       material: GRAY_DYE
-      name: "&cDécoration Verrouillée"
+      name: "&cDécoration à enregistrer"
+      # %item_name% = nom de la décoration attendue
       lore:
-        - "&8ᴄᴇᴛᴛᴇ ᴅᴇᴄᴏʀᴀᴛɪᴏɴ ɴ'ᴀ ᴘᴀѕ ᴇɴᴄᴏʀᴇ ᴇᴛᴇ ᴇɴʀᴇɢɪѕᴛʀᴇᴇ."
-        - ""
-        - "&7&l« &f&lDécoration requise &8&l»"
         - "%item_name%"
         - ""
-        - "&8&o(( &a&oCliquez ici avec l'objet sur votre"
-        - "&a&ocurseur pour l'enregistrer. &8&o))"
+        - "&7Posez-la sur cette case depuis votre"
+        - "&7curseur pour l'enregistrer. &6Elle quitte"
+        - "&6alors votre inventaire &7et rejoint"
+        - "&7votre collection pour toujours."
+        - ""
+        - "&8&o(( &a&oCliquez avec la décoration sur le curseur &8&o))"
+    # Ajouté sous une décoration enregistrée ; %date% = jour de l'enregistrement
     unlocked_lore:
       - ""
-      - "&2✔ &7Enregistré le &a%date%"
+      - "&2✔ &7Enregistrée le &a%date%"
     reward_info_item:
       material: BEACON
-      name: "&6Obtention des récompenses"
+      name: "&6Récompense de la série"
       lore:
         - ""
-        - "&7&l« &7Pour obtenir une récompense, il"
-        - "&7faut terminer cette série. &8&l»"
+        - "&7Enregistrez toutes les décorations"
+        - "&7de la série pour la recevoir."
         - ""
-        - "&f&lRécompense:"
   main_menu:
     title: "&lMenu &8| Décorations"
+    size: 27
+    # Lignes de %shde_next_palier_line% : %remaining% décorations avant le palier %palier%
+    paliers_next: "&7Encore &e%remaining% &7avant le palier &e%palier%&7."
+    paliers_all_done: "&aTous les paliers sont atteints."
+    # Variables : %shde_registered% (décorations enregistrées), %shde_global_progress% (pourcentage de toutes les
+    # séries), %shde_collections_completed%, %shde_collections_total%, %shde_fusion_count% (doubles par fusion),
+    # %shde_next_palier%, %shde_next_palier_remaining%, %shde_next_palier_line%.
+    # Un bouton absent n'est pas affiché ; fusion et paliers disparaissent aussi quand ils sont désactivés.
     items:
-      collections: # La clé reste la même
+      collections:
         material: BOOK
-        name: "&aSéries de Décorations"
-        slot: 11
+        name: "&aSéries de décorations"
+        slot: 10
         lore:
           - ""
-          - "&7&l« &7Découvrez toutes les séries"
-          - "&7de décorations et votre progressions ici &8&l»"
+          - "&7Enregistrez vos décorations et"
+          - "&7terminez des séries pour gagner"
+          - "&7leur récompense."
           - ""
           - "&8&o(( &a&oCliquez pour voir les séries &8&o))"
+      fusion:
+        material: SMITHING_TABLE
+        name: "&dFusion des doubles"
+        slot: 12
+        lore:
+          - ""
+          - "&7Fusionnez &d%shde_fusion_count% doubles &7d'un même rang"
+          - "&7en une décoration du rang au-dessus."
+          - ""
+          - "&8&o(( &d&oCliquez pour fusionner &8&o))"
       shop:
         material: EMERALD
-        name: "&2Vendre des Décorations"
-        slot: 13
+        name: "&2Vendre des décorations"
+        slot: 14
         lore:
           - ""
-          - "&7&l« &7Vendez vos décorations que"
-          - "&7vous possédez en double ! &8&l»"
-          - "&7Vendez les décorations"
+          - "&7Revendez au serveur les décorations"
+          - "&7que vous avez déjà enregistrées."
           - ""
           - "&8&o(( &2&oCliquez pour vendre &8&o))"
-      stats:
-        material: PLAYER_HEAD
-        name: "&6Vos Statistiques"
-        slot: 15
+      paliers:
+        material: NETHER_STAR
+        name: "&6Paliers de collection"
+        slot: 16
         lore:
           - ""
-          - "&7&l« &7Complétez des séries d'items décoratifs"
-          - "&7pour gagner des récompenses ! &8&l»"
+          - "&7Chaque palier de décorations"
+          - "&7enregistrées vous récompense."
           - ""
-          - "&fProgression Globale : &e%shde_global_progress%%"
-          - "&fSéries Terminées : &e%shde_collections_completed%&7/&6%shde_collections_total%"
+          - "%shde_next_palier_line%"
           - ""
+          - "&8&o(( &6&oCliquez pour voir les paliers &8&o))"
+      stats:
+        material: PLAYER_HEAD
+        name: "&eVotre collection"
+        slot: 22
+        lore:
+          - ""
+          - "&e%shde_registered% &7décorations enregistrées"
+          - "&e%shde_collections_completed%&7/&6%shde_collections_total% &7séries terminées"
+          - "&e%shde_global_progress%% &7de toutes les séries"
+          - ""
+          - "&7Posées sur votre île, vos décorations"
+          - "&7font monter votre &aniveau d'île&7."
+  fusion:
+    title: "&8Fusion des doubles"
+    # %needed% = doubles pris par une fusion
+    info:
+      material: OAK_SIGN
+      name: "&eComment fusionner ?"
+      lore:
+        - ""
+        - "&7Un double est une décoration de votre"
+        - "&7inventaire déjà enregistrée dans /deco."
+        - ""
+        - "&d%needed% doubles &7d'un même rang donnent"
+        - "&7une décoration du rang au-dessus, en"
+        - "&7priorité une qui manque à votre collection."
+    # Un bouton par rang de départ. %from% et %to% = rangs (gui.rangs), %needed%, %have% = doubles sur le joueur,
+    # %state% = ligne 'ready' ou 'missing' (%missing% = doubles manquants). La ligne %shde_uses% devient, seulement
+    # quand la fusion est possible, la ligne 'uses_title' puis la liste des doubles qu'elle prendrait ('uses_line',
+    # %amount% et %item%) ; sinon elle disparaît avec la ligne vide qui la suit.
+    button:
+      material: SMITHING_TABLE
+      name: "%from% &7➜ %to%"
+      lore:
+        - ""
+        - "&7Vous avez &f%have% &7doubles %from%&7."
+        - ""
+        - "%shde_uses%"
+        - ""
+        - "%state%"
+    uses_title: "&7Une fusion prend"
+    uses_line: "&8• &f%amount% %item%"
+    ready: "&8&o(( &a&oCliquez pour fusionner &8&o))"
+    missing: "&8&o(( &c&oIl vous manque %missing% doubles &8&o))"
+  paliers:
+    title: "&8Paliers de collection"
+    # %registered% = décorations enregistrées, %next_line% = ligne paliers_next ou paliers_all_done
+    info:
+      material: NETHER_STAR
+      name: "&6Paliers de collection"
+      lore:
+        - ""
+        - "&e%registered% &7décorations enregistrées"
+        - "%next_line%"
+    # Un objet par palier selon son état. %palier% = décorations du palier, %remaining% = celles qui manquent.
+    # La ligne %shde_reward% devient les lignes de la récompense (ligne 'reward_line', %reward%).
+    done:
+      material: LIME_DYE
+      name: "&aPalier %palier%"
+      lore:
+        - ""
+        - "%shde_reward%"
+        - ""
+        - "&2✔ &7Récompense obtenue"
+    next:
+      material: YELLOW_DYE
+      name: "&ePalier %palier%"
+      glint: true
+      lore:
+        - ""
+        - "%shde_reward%"
+        - ""
+        - "&7Encore &e%remaining% &7décorations à enregistrer."
+    locked:
+      material: GRAY_DYE
+      name: "&7Palier %palier%"
+      lore:
+        - ""
+        - "%shde_reward%"
+        - ""
+        - "&8Encore %remaining% décorations à enregistrer."
+    reward_line: "&8• %reward%"
   shop_info_item:
     material: OAK_SIGN
     name: "&eComment vendre ?"
     lore:
       - ""
-      - "&7Pour qu'une décoration apparaisse ici,"
-      - "&7vous devez remplir deux conditions :"
+      - "&7Une décoration apparaît ici quand vous"
+      - "&7l'avez déjà enregistrée et qu'une copie"
+      - "&7est dans votre inventaire."
       - ""
-      - "&21. &aL'avoir déjà enregistrée."
-      - "&22. &aEn posséder une copie dans votre inventaire."
-      - ""
-      - "&8&o(( &e&oCliquez sur un objet pour le vendre. &8&o))"
+      - "&8&o(( &e&oCliquez sur une décoration pour la vendre &8&o))"
 
 # Plusieurs serveurs de jeu (SHNetwork). Sans SHNetwork, ou avec actif: false, rien de cette section n'est lu :
-# les décorations restent dans playerdata.db de ce serveur, écrites à la déconnexion, comme avant.
+# les décorations restent dans playerdata.db de ce serveur, écrites au moment où le joueur les enregistre.
 # Avec SHNetwork, la base du réseau remplace playerdata.db : les décorations d'un joueur sont lues à son arrivée,
 # une fois que le serveur de départ a fini d'écrire, et écrites au moment où il les enregistre. La récompense d'une
-# série est réservée en base : un seul serveur la donne, une seule fois. Reprendre playerdata.db : /shdisplayenhanced import.
+# série et celle d'un palier sont réservées en base : un seul serveur les donne, une seule fois.
+# Reprendre playerdata.db : /shdisplayenhanced import.
 # Demande un redémarrage : tout (actif, attente-depart-secondes, base-de-donnees).
 reseau:
   actif: true
   # Attente maximale, en secondes, de la fin des écritures du serveur de départ avant de lire les décorations du joueur
   attente-depart-secondes: 30
-  # Base partagée par tous les serveurs : tables displayenhanced_items (décorations) et displayenhanced_rewards (séries payées)
+  # Base partagée par tous les serveurs : tables displayenhanced_items (décorations) et displayenhanced_rewards
+  # (séries et paliers récompensés)
   base-de-donnees:
     url: "jdbc:mariadb://127.0.0.1:3306/minecraft"
     utilisateur: shdisplayenhanced

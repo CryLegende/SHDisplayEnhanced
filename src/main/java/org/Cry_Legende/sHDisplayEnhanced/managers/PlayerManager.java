@@ -13,6 +13,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class PlayerManager {
 
+    /** Préfixe des lignes qui ne sont pas des décorations : « #palier.5 » = récompense du palier 5 donnée. */
+    public static final String MARK_PREFIX = "#";
+    public static final String PALIER_PREFIX = MARK_PREFIX + "palier.";
+
     private final SHDisplayEnhanced plugin;
     // Lu et écrit depuis le thread principal et depuis les tâches asynchrones de chargement/sauvegarde
     private final Map<UUID, Map<String, Long>> playerDataCache = new ConcurrentHashMap<>();
@@ -40,8 +44,10 @@ public class PlayerManager {
             if (!plugin.isEnabled()) return;
             Bukkit.getScheduler().runTask(plugin, () -> {
                 // Le joueur a pu quitter pendant la lecture : on ne garde pas ses données en mémoire
-                if (Bukkit.getPlayer(uuid) == null) return;
+                org.bukkit.entity.Player player = Bukkit.getPlayer(uuid);
+                if (player == null) return;
                 applyLoaded(uuid, completedItems);
+                plugin.getPalierManager().checkAfterJoin(player);
             });
         });
     }
@@ -92,13 +98,50 @@ public class PlayerManager {
     }
 
     public void setCompleted(UUID uuid, String collectionId, String itemId) {
-        long now = System.currentTimeMillis();
-        playerDataCache.computeIfAbsent(uuid, k -> new ConcurrentHashMap<>())
-            .put(collectionId + "." + itemId, now);
+        record(uuid, collectionId + "." + itemId, System.currentTimeMillis());
+    }
+
+    /** Garde la ligne en mémoire et l'écrit tout de suite (base partagée, ou playerdata.db hors du fil principal). */
+    private void record(UUID uuid, String key, long now) {
+        playerDataCache.computeIfAbsent(uuid, k -> new ConcurrentHashMap<>()).put(key, now);
         NetworkDisplay network = net;
         if (network != null) {
-            network.recordItem(uuid, collectionId + "." + itemId, now);
+            network.recordItem(uuid, key, now);
+            return;
         }
+        Map<String, Long> row = Map.of(key, now);
+        CompletableFuture.runAsync(() -> plugin.getDatabaseManager().saveCompletedItems(uuid, row));
+    }
+
+    /** Vrai quand les décorations du joueur sont en mémoire (lues en base). */
+    public boolean isLoaded(UUID uuid) {
+        NetworkDisplay network = net;
+        return network != null ? network.isLoaded(uuid) : playerDataCache.containsKey(uuid);
+    }
+
+    /** Nombre de décorations enregistrées par le joueur, toutes séries confondues (séries en pause comprises). */
+    public int getRegisteredCount(UUID uuid) {
+        Map<String, Long> data = playerDataCache.get(uuid);
+        if (data == null) return 0;
+        int count = 0;
+        for (String key : data.keySet()) {
+            if (!key.startsWith(MARK_PREFIX)) count++;
+        }
+        return count;
+    }
+
+    public boolean hasPalier(UUID uuid, int palier) {
+        return playerDataCache.getOrDefault(uuid, Map.of()).containsKey(PALIER_PREFIX + palier);
+    }
+
+    /** Note en mémoire la récompense du palier comme donnée (la base partagée l'a déjà réservée). */
+    public void rememberPalier(UUID uuid, int palier) {
+        playerDataCache.computeIfAbsent(uuid, k -> new ConcurrentHashMap<>()).putIfAbsent(PALIER_PREFIX + palier, System.currentTimeMillis());
+    }
+
+    /** Note la récompense du palier comme donnée et l'écrit dans playerdata.db (sans base partagée). */
+    public void recordPalier(UUID uuid, int palier) {
+        record(uuid, PALIER_PREFIX + palier, System.currentTimeMillis());
     }
 
     public long getCompletionDate(UUID uuid, String collectionId, String itemId) {

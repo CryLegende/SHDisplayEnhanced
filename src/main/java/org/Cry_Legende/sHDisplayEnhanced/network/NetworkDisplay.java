@@ -96,6 +96,12 @@ public final class NetworkDisplay {
         Map<String, Long> items;
         try {
             items = db.load(uuid);
+            // Récompenses réservées hors séries (paliers « #palier.5 ») : en mémoire comme marques déjà données
+            for (String reward : db.loadRewards(uuid)) {
+                if (reward.startsWith(org.Cry_Legende.sHDisplayEnhanced.managers.PlayerManager.MARK_PREFIX)) {
+                    items.putIfAbsent(reward, 0L);
+                }
+            }
         } catch (SQLException e) {
             if (attempt < ATTEMPTS && plugin.isEnabled()) {
                 Bukkit.getScheduler().runTaskLaterAsynchronously(plugin, () -> read(uuid, attempt + 1), 100L);
@@ -106,11 +112,13 @@ public final class NetworkDisplay {
         }
         sync(() -> {
             // Le joueur a pu quitter pendant la lecture : on ne garde pas ses données en mémoire
-            if (Bukkit.getPlayer(uuid) == null) {
+            Player player = Bukkit.getPlayer(uuid);
+            if (player == null) {
                 return;
             }
             plugin.getPlayerManager().applyLoaded(uuid, items);
             loaded.add(uuid);
+            plugin.getPalierManager().checkAfterJoin(player);
         });
     }
 
@@ -152,6 +160,32 @@ public final class NetworkDisplay {
                 plugin.getLogger().severe("Récompense de la série " + collection.getId() + " non donnée à " + name + " : base injoignable");
             } else if (first[0]) {
                 sync(() -> plugin.grantSeries(player, collection));
+            }
+        });
+    }
+
+    /**
+     * Réserve en base ces récompenses (fil principal) ; rend sur le fil principal celles que ce serveur est le premier à
+     * réserver, les seules à donner. Sans réponse de la base, rien n'est donné et une ligne est écrite dans la console.
+     */
+    public void claimAll(Player player, java.util.List<String> rewards, Consumer<Set<String>> onClaimed) {
+        UUID uuid = player.getUniqueId();
+        String name = player.getName();
+        enqueue(uuid, () -> {
+            Set<String> won = new java.util.HashSet<>();
+            boolean done = retry(() -> {
+                for (String reward : rewards) {
+                    if (!won.contains(reward) && db.claimReward(uuid, reward, System.currentTimeMillis())) {
+                        won.add(reward);
+                    }
+                }
+                return true;
+            });
+            if (!done) {
+                plugin.getLogger().severe("Récompenses " + rewards + " non données à " + name + " : base injoignable");
+            }
+            if (!won.isEmpty()) {
+                sync(() -> onClaimed.accept(won));
             }
         });
     }

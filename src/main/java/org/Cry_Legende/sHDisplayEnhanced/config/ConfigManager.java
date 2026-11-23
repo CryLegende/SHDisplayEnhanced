@@ -14,6 +14,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 public class ConfigManager {
@@ -35,8 +36,9 @@ public class ConfigManager {
     private String lockedItemName;
     private List<String> lockedItemLore;
     private List<String> unlockedLore;
-    private ItemStack rewardInfoItem; // NOUVEAU
-    private ItemStack shopInfoItem;   // NOUVEAU
+    private ItemStack rewardInfoItem;
+    private ItemStack shopInfoItem;
+    private NamespacedKey identifierKey;
 
     public ConfigManager(SHDisplayEnhanced plugin) {
         this.plugin = plugin;
@@ -60,8 +62,14 @@ public class ConfigManager {
         noCollectionsItem = createItemFromConfig(config.getConfigurationSection("gui.no_collections_item"));
         backButton = createItemFromConfig(config.getConfigurationSection("gui.navigation.back_button"));
         lockedItem = createItemFromConfig(config.getConfigurationSection("gui.collection.locked_item"));
-        rewardInfoItem = createItemFromConfig(config.getConfigurationSection("gui.collection.reward_info_item")); // NOUVEAU
-        shopInfoItem = createItemFromConfig(config.getConfigurationSection("gui.shop_info_item"));                 // NOUVEAU
+        rewardInfoItem = createItemFromConfig(config.getConfigurationSection("gui.collection.reward_info_item"));
+        shopInfoItem = createItemFromConfig(config.getConfigurationSection("gui.shop_info_item"));
+
+        String rawKey = config.getString("objets.cle-identifiant", "blockdisplaycreator:custom-block-material");
+        identifierKey = rawKey == null || rawKey.isBlank() ? null : NamespacedKey.fromString(rawKey.trim().toLowerCase(Locale.ROOT));
+        if (rawKey != null && !rawKey.isBlank() && identifierKey == null) {
+            plugin.getLogger().warning("objets.cle-identifiant '" + rawKey + "' n'est pas une clé valide (espace:nom) : décorations reconnues à leur nom et leur description.");
+        }
 
         lockedItemName = config.getString("gui.collection.locked_item.name", "&cDécoration Verrouillée");
         lockedItemLore = config.getStringList("gui.collection.locked_item.lore");
@@ -69,6 +77,11 @@ public class ConfigManager {
     }
 
     private ItemStack createItemFromConfig(ConfigurationSection section) {
+        return createItemFromConfig(section, Map.of());
+    }
+
+    /** Objet de menu lu en config, chaque variable de 'values' remplacée dans son nom et sa description. */
+    private ItemStack createItemFromConfig(ConfigurationSection section, Map<String, String> values) {
         if (section == null) {
             ItemStack errorItem = new ItemStack(Material.BARRIER);
             ItemMeta meta = errorItem.getItemMeta();
@@ -82,13 +95,16 @@ public class ConfigManager {
             ItemMeta meta = item.getItemMeta();
             if (meta != null) {
                 if (section.isSet("name")) {
-                    meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', section.getString("name")));
+                    meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', fill(section.getString("name"), values)));
                 }
                 if (section.isSet("lore")) {
                     List<String> lore = section.getStringList("lore").stream()
-                        .map(line -> ChatColor.translateAlternateColorCodes('&', line))
+                        .map(line -> ChatColor.translateAlternateColorCodes('&', fill(line, values)))
                         .collect(Collectors.toList());
                     meta.setLore(lore);
+                }
+                if (section.getBoolean("glint", false)) {
+                    meta.setEnchantmentGlintOverride(true);
                 }
                 item.setItemMeta(meta);
             }
@@ -100,8 +116,34 @@ public class ConfigManager {
         }
     }
 
+    private static String fill(String text, Map<String, String> values) {
+        for (Map.Entry<String, String> entry : values.entrySet()) {
+            text = text.replace(entry.getKey(), entry.getValue());
+        }
+        return text;
+    }
+
+    /** Objet de menu à ce chemin de config.yml (gui.*), variables remplacées. */
+    public ItemStack item(String path, Map<String, String> values) {
+        return createItemFromConfig(plugin.getConfig().getConfigurationSection(path), values);
+    }
+
+    public int slot(String path, int def) {
+        return plugin.getConfig().getInt(path + ".slot", def);
+    }
+
+    /** Texte de config.yml avec ses couleurs. */
+    public String text(String path, String def) {
+        return ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString(path, def));
+    }
+
+    /** Clé de données que porte l'objet d'une décoration (son identifiant), ou null. */
+    public NamespacedKey getIdentifierKey() {
+        return identifierKey;
+    }
+
     /** Son lu en config : ancien nom (ENTITY_PLAYER_LEVELUP) ou clé (minecraft:entity.player.levelup). */
-    static Sound sound(String raw) {
+    public static Sound sound(String raw) {
         if (raw == null || raw.isBlank()) return null;
         String s = raw.trim();
         if (s.indexOf(':') >= 0 || s.indexOf('.') >= 0) {
@@ -158,11 +200,11 @@ public class ConfigManager {
 
     public ItemStack getRewardInfoItem() {
         return rewardInfoItem.clone();
-    } // NOUVEAU
+    }
 
     public ItemStack getShopInfoItem() {
         return shopInfoItem.clone();
-    }     // NOUVEAU
+    }
 
     public String getLockedItemName() {
         return lockedItemName;

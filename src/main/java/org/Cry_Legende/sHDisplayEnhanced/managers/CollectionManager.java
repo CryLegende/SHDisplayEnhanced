@@ -3,8 +3,10 @@ package org.Cry_Legende.sHDisplayEnhanced.managers;
 import org.Cry_Legende.sHDisplayEnhanced.SHDisplayEnhanced;
 import org.Cry_Legende.sHDisplayEnhanced.model.Collection;
 import org.Cry_Legende.sHDisplayEnhanced.model.CollectionItem;
+import org.Cry_Legende.sHDisplayEnhanced.utils.ItemUtils;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.inventory.ItemStack;
 
 import java.io.File;
 import java.util.HashMap;
@@ -19,6 +21,10 @@ public class CollectionManager {
     private final SHDisplayEnhanced plugin;
     // Remplacée d'un bloc par loadCollections : un rechargement ne laisse jamais un état à moitié construit
     private volatile Map<String, Collection> collections = new HashMap<>();
+    // Décorations des séries chargées par identifiant d'objet (clé 'bdc')
+    private volatile Map<String, CollectionItem> byIdentifier = new HashMap<>();
+    // Matériaux des objets de décoration : un autre objet n'est même pas comparé
+    private volatile java.util.Set<org.bukkit.Material> materials = java.util.Set.of();
 
     public CollectionManager(SHDisplayEnhanced plugin) {
         this.plugin = plugin;
@@ -53,7 +59,22 @@ public class CollectionManager {
                 loaded.put(collection.getId(), collection);
             }
         }
+        Map<String, CollectionItem> identifiers = new HashMap<>();
+        java.util.Set<org.bukkit.Material> types = java.util.EnumSet.noneOf(org.bukkit.Material.class);
+        for (Collection collection : loaded.values()) {
+            for (CollectionItem item : collection.getCollectionItems().values()) {
+                types.add(item.getItemStack().getType());
+                if (item.getBdc() == null) continue;
+                CollectionItem other = identifiers.putIfAbsent(item.getBdc(), item);
+                if (other != null) {
+                    plugin.getLogger().warning("L'identifiant '" + item.getBdc() + "' sert à deux décorations (" + other.getFullId()
+                        + " et " + item.getFullId() + ") : seule la première est reconnue par son identifiant.");
+                }
+            }
+        }
         collections = loaded;
+        byIdentifier = identifiers;
+        materials = types;
         parked = parkedIds(collectionsDir);
         plugin.getLogger().info(collections.size() + " collection(s) chargée(s).");
     }
@@ -83,6 +104,28 @@ public class CollectionManager {
         Collection collection = getCollection(collectionId);
         if (collection != null) {
             return collection.getCollectionItems().get(itemId);
+        }
+        return null;
+    }
+
+    /**
+     * Décoration d'une série chargée que représente cet objet : par son identifiant s'il en porte un, sinon par son nom
+     * et sa description. Null si l'objet n'est pas une décoration d'une série chargée.
+     */
+    public CollectionItem identify(ItemStack item) {
+        if (item == null || item.getType().isAir()) return null;
+        String id = ItemUtils.identifier(item, plugin.getConfigManager().getIdentifierKey());
+        if (id != null) {
+            CollectionItem found = byIdentifier.get(id);
+            if (found != null) return found;
+        }
+        if (!materials.contains(item.getType())) return null;
+        for (Collection collection : collections.values()) {
+            for (CollectionItem decoration : collection.getCollectionItems().values()) {
+                if (ItemUtils.matches(item, decoration, plugin.getConfigManager().getIdentifierKey())) {
+                    return decoration;
+                }
+            }
         }
         return null;
     }

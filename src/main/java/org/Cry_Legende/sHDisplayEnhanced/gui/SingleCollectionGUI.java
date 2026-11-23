@@ -126,7 +126,7 @@ public class SingleCollectionGUI extends AbstractGUI {
                 return;
             }
 
-            if (ItemUtils.isSimilar(cursorItem, collectionItem.getItemStack())) {
+            if (ItemUtils.matches(cursorItem, collectionItem, configManager.getIdentifierKey())) {
                 completeItem(collectionItem, cursorItem);
             } else {
                 player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
@@ -143,6 +143,18 @@ public class SingleCollectionGUI extends AbstractGUI {
         itemToConsume.setAmount(itemToConsume.getAmount() - 1);
 
         refresh();
+
+        int registered = playerManager.getRegisteredCount(player.getUniqueId());
+        org.Cry_Legende.sHDisplayEnhanced.managers.PalierManager paliers = plugin.getPalierManager();
+        // un palier atteint maintenant annonce lui-même le suivant
+        boolean reaching = paliers.isEnabled() && paliers.getPaliers().stream()
+            .anyMatch(p -> p.count() <= registered && !playerManager.hasPalier(player.getUniqueId(), p.count()));
+        org.Cry_Legende.sHDisplayEnhanced.managers.PalierManager.Palier next = paliers.isEnabled() && !reaching ? paliers.next(registered) : null;
+        String message = next == null ? plugin.message("item_registered") : plugin.message("item_registered_next")
+            .replace("%remaining%", String.valueOf(next.count() - registered))
+            .replace("%palier%", String.valueOf(next.count()));
+        player.sendMessage(message.replace("%item%", collectionItem.getDisplayName()).replace("%registered%", String.valueOf(registered)));
+        paliers.check(player);
 
         if (playerManager.hasCompletedCollection(player.getUniqueId(), collection)) {
             NetworkDisplay network = plugin.getNetwork();

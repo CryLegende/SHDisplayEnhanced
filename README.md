@@ -4,7 +4,7 @@
 
 # SHDisplayEnhanced
 
-*Améliore les items de display avec une boutique et un système de collections.*
+*Menu /deco des décorations : séries à compléter, fusion des doubles, paliers de collection et revente.*
 
 <img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
 
@@ -14,7 +14,19 @@
 
 ## Présentation
 
-Améliore les items de display avec une boutique et un système de collections.
+Menu `/deco` des décorations (objets de BlockDisplayCreator ou tout autre objet) :
+
+- **Séries** : le joueur enregistre une décoration en la posant depuis son curseur sur sa case ; elle quitte son
+  inventaire et rejoint sa collection. Une série terminée donne sa récompense.
+- **Fusion des doubles** : 5 décorations d'un même rang, déjà enregistrées, donnent une décoration du rang au-dessus,
+  en priorité une qui manque à la collection du joueur (rang maximum réglable, séries d'événement exclues).
+- **Paliers de collection** : une récompense à chaque nombre de décorations enregistrées, toutes séries confondues ;
+  un palier atteint avant son ajout est donné à la connexion suivante, une seule fois.
+- **Vente** : les doubles d'une décoration enregistrée se revendent au serveur (`shop.yml`).
+
+Une décoration est reconnue par l'identifiant que porte son objet (clé `objets.cle-identifiant`, valeur `bdc` dans
+la série) : un objet dont le nom ou la description a changé depuis reste reconnu. Sans `bdc`, l'objet doit avoir
+exactement le nom, la description, les enchantements et les flags de la série.
 
 Utilisé sur : **Opale**.
 
@@ -26,22 +38,22 @@ Utilisé sur : **Opale**.
 
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
-| `/deco` | `/decorations` | Ouvre le menu principal des collections et de la boutique. | — |
+| `/deco` | `/decorations` | Ouvre le menu des décorations : séries, fusion, vente, paliers et collection du joueur. | — |
 | `/shdisplayenhanced reload` | `/shdeco`, `/shdisplay` | Relit `config.yml`, `messages.yml`, `shop.yml` et `collections/*.yml`. Si un fichier est invalide, rien n'est rechargé et le fichier fautif est indiqué. La section `reseau` demande un redémarrage. | `shdisplayenhanced.admin.reload` |
 | `/shdisplayenhanced import` | `/shdeco`, `/shdisplay` | Avec SHNetwork : copie `playerdata.db` dans la base du réseau, sans toucher aux décorations déjà présentes. | `shdisplayenhanced.admin.import` |
-| `/shdisplayenhanced info <joueur>` | `/shdeco`, `/shdisplay` | Affiche la progression d'un joueur : décorations par série, séries terminées et, avec SHNetwork, récompense déjà donnée. | `shdisplayenhanced.admin.info` |
+| `/shdisplayenhanced info <joueur>` | `/shdeco`, `/shdisplay` | Affiche la progression d'un joueur : décorations par série, séries terminées, paliers obtenus et, avec SHNetwork, récompense de série déjà donnée. | `shdisplayenhanced.admin.info` |
 
 La console peut utiliser les sous-commandes d'administration.
 
 ## Plusieurs serveurs de jeu (SHNetwork)
 
-Sans SHNetwork, ou avec `reseau.actif: false`, rien ne change : les décorations enregistrées sont dans `playerdata.db` (SQLite) de chaque serveur et écrites à la déconnexion.
+Sans SHNetwork, ou avec `reseau.actif: false`, les décorations enregistrées et les paliers donnés (lignes `#palier.<n>`) sont dans `playerdata.db` (SQLite) de chaque serveur, écrits au moment où le joueur les obtient.
 
 Avec SHNetwork, la base du réseau remplace `playerdata.db` :
 
 - les décorations d'un joueur sont lues à son arrivée, une fois que le serveur de départ a fini ses écritures (`awaitSaved`) ; avant cela, aucune décoration ne peut être enregistrée dans le menu ;
 - chaque décoration est écrite en base au moment où le joueur l'enregistre (`INSERT IGNORE`), plus à la déconnexion ; la sauvegarde de départ n'attend que les écritures en cours ;
-- la récompense d'une série est réservée en base (`INSERT IGNORE` dans `displayenhanced_rewards`) : le serveur qui crée la ligne donne la récompense, l'autre ne donne rien. Si la base ne répond pas après trois essais, aucune récompense n'est donnée et la console l'indique ;
+- la récompense d'une série et celle d'un palier (`#palier.<n>`) sont réservées en base (`INSERT IGNORE` dans `displayenhanced_rewards`) : le serveur qui crée la ligne donne la récompense, l'autre ne donne rien. Si la base ne répond pas après trois essais, aucune récompense n'est donnée et la console l'indique ;
 - `/shdisplayenhanced import` reprend `playerdata.db` dans la base ; il peut être relancé sans rien écraser.
 
 Tables : `displayenhanced_items` (joueur, décoration, date) et `displayenhanced_rewards` (joueur, série, date), créées au démarrage si l'utilisateur a le droit CREATE (`sql/schema.sql` pour le faire à la main).

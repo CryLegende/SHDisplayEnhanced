@@ -19,13 +19,30 @@ import java.util.stream.Collectors;
 public class CollectionItem {
 
     private final String id;
+    private final String collectionId;
     private final int slot;
     private final ItemStack item;
+    /** Identifiant que porte l'objet de la décoration (clé objets.cle-identifiant), ou null : reconnue à son nom et sa description. */
+    private final String bdc;
+    /** Rang de la décoration (nombre d'étoiles) : clé 'rang', sinon les ✯ de son nom. */
+    private final int rank;
 
-    public CollectionItem(String id, ConfigurationSection config) {
+    public CollectionItem(String id, String collectionId, ConfigurationSection config) {
         this.id = id;
+        this.collectionId = collectionId;
         this.slot = config.getInt("slot");
         this.item = createItemFromConfig(config.getConfigurationSection("item"));
+        String bdcId = config.getString("bdc");
+        this.bdc = bdcId == null || bdcId.isBlank() ? null : bdcId.trim();
+        this.rank = config.isInt("rang") ? config.getInt("rang") : countStars(config.getString("item.name", ""));
+    }
+
+    private static int countStars(String name) {
+        int stars = 0;
+        for (int i = 0; i < name.length(); i++) {
+            if (name.charAt(i) == '✯') stars++;
+        }
+        return stars;
     }
 
     private ItemStack createItemFromConfig(ConfigurationSection itemConfig) {
@@ -88,10 +105,32 @@ public class CollectionItem {
         return id;
     }
 
+    public String getCollectionId() {
+        return collectionId;
+    }
+
+    /** « série.décoration », la clé enregistrée pour le joueur. */
+    public String getFullId() {
+        return collectionId + "." + id;
+    }
+
     public int getSlot() {
         return slot;
     }
 
+    public String getBdc() {
+        return bdc;
+    }
+
+    public int getRank() {
+        return rank;
+    }
+
+    /** Nom affiché de la décoration, avec ses couleurs. */
+    public String getDisplayName() {
+        ItemMeta meta = item.getItemMeta();
+        return meta != null && meta.hasDisplayName() ? meta.getDisplayName() : item.getType().name();
+    }
 
     public ItemStack getItemStack() {
         return item.clone(); // Retourne un clone pour éviter les modifications accidentelles

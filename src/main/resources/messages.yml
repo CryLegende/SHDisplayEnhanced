@@ -5,13 +5,17 @@
 # Les codes couleur utilisent '&'.
 #
 # Variables :
-#   %collection%  Identifiant de la série terminée (series_completed).
-#   %item%        Nom de la décoration demandée (wrong_item).
+#   %collection%  Nom de la série terminée (series_completed).
+#   %item%        Nom de la décoration (wrong_item, item_registered, item_registered_next, fusion_done).
+#   %registered%  Décorations enregistrées par le joueur (item_registered).
+#   %remaining%, %palier%  Décorations avant le prochain palier, et ce palier (item_registered_next, palier_next).
+#   %needed%, %from%  Doubles pris par une fusion, et leur rang (fusion_missing).
+#   %rewards%, %palier%, %from%, %to%  Récompenses et paliers atteints (palier_reached, paliers_reached).
 #   %players%, %added%, %present%  Bilan de /shdisplayenhanced import (import_done).
 #   %reason%      Cause de l'échec (import_failed, reload_error).
 #   %subcommands% Sous-commandes permises à l'expéditeur (usage_list).
 #   %file%        Fichier invalide (reload_error).
-#   %player%, %series%, %done%, %total%, %state%, %count%, %completed%, %items%  Détail de /shdisplayenhanced info.
+#   %player%, %series%, %done%, %total%, %state%, %count%, %completed%, %items%, %paliers%  Détail de /shdisplayenhanced info.
 #
 # ======================================================================== #
 
@@ -24,12 +28,23 @@ reload_error: "&7&l« &c&lSH &8&l» &cRechargement refusé&7 : &c%file%&7 est in
 reload_network: "&7&l« &e&lSH &8&l» &7La section &ereseau&7 a changé : elle ne sera prise en compte qu'au &eprochain redémarrage&7."
 
 # Menu des séries
-cursor_item_required: "&cPrenez l'objet requis dans votre inventaire et placez-le ici."
-wrong_item: "&cVous n'avez pas la bonne décoration sur votre curseur. Requis : %item%"
-series_completed: "&aVous avez terminé la série '%collection%' !"
+cursor_item_required: "&7&l« &c&lSH &8&l» &7Prenez la décoration sur votre &ccurseur &7puis cliquez sur sa case."
+wrong_item: "&7&l« &c&lSH &8&l» &7Cette case attend %item%&7."
+item_registered: "&7&l« &a&lSH &8&l» %item% &7rejoint votre collection &8(%registered% enregistrées)&7."
+item_registered_next: "&7&l« &a&lSH &8&l» %item% &7rejoint votre collection. Encore &a%remaining% &7avant le palier &a%palier%&7."
+series_completed: "&7&l« &a&lSH &8&l» %collection% &7terminée, votre &arécompense &7est donnée."
 
 # Menu de vente
-sell_item_missing: "&cErreur: L'objet n'a pas pu être trouvé dans votre inventaire."
+sell_item_missing: "&7&l« &c&lSH &8&l» &7Cette décoration n'est plus dans votre &cinventaire&7."
+
+# Fusion des doubles
+fusion_done: "&7&l« &a&lSH &8&l» &7Fusion réussie, vous obtenez %item%&7."
+fusion_missing: "&7&l« &c&lSH &8&l» &7Il faut &c%needed% doubles %from% &7déjà enregistrés dans votre inventaire."
+
+# Paliers de collection
+palier_reached: "&7&l« &a&lSH &8&l» &7Palier &a%palier% &7de collection atteint, vous recevez %rewards%&7."
+paliers_reached: "&7&l« &a&lSH &8&l» &7Paliers &a%from% à %to% &7de collection atteints, vous recevez %rewards%&7."
+palier_next: "&7&l« &e&lSH &8&l» &7Prochain palier dans &e%remaining% &7décorations enregistrées."
 
 # Plusieurs serveurs (SHNetwork) : les décorations du joueur sont encore en cours de lecture
 data_loading: "&7&l« &e&lSH &8&l» &7Vos &edécorations &7se chargent, réessayez dans un instant."
@@ -49,3 +64,4 @@ info_reward_paid: " &7, récompense &adonnée"
 info_reward_unpaid: " &7, récompense &cnon réservée en base"
 info_other: "&7• &f%count%&7 décoration(s) d'une série non chargée"
 info_total: "&7Séries terminées : &e%completed%&7/&e%series% &7, décorations enregistrées : &e%items%"
+info_paliers: "&7Paliers obtenus : &e%paliers%"

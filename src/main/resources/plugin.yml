@@ -3,7 +3,7 @@ version: '${project.version}'
 main: org.Cry_Legende.sHDisplayEnhanced.SHDisplayEnhanced
 api-version: '1.20'
 author: Cry_Legende
-description: Améliore les items de display avec une boutique et un système de collections.
+description: Menu /deco des décorations, séries, fusion des doubles, paliers de collection et revente.
 # SHNetwork est facultatif : sans lui, les décorations restent dans playerdata.db de chaque serveur comme avant.
 softdepend: [PlaceholderAPI, Vault, SHNetwork]
 # Chargées par Paper dans le classloader du plugin : le serveur n'embarque que les pilotes MySQL et SQLite.
@@ -14,7 +14,7 @@ libraries:
 
 commands:
   deco:
-    description: Ouvre le menu principal des collections et de la boutique.
+    description: Ouvre le menu des décorations.
     usage: /<command>
     aliases: [decorations]
   shdisplayenhanced:

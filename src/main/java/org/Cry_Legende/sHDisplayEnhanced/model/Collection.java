@@ -21,7 +21,9 @@ public class Collection {
     private final int guiSize;
     private final ItemStack menuItem;
     private final List<String> rewardCommands;
-    private final List<String> rewardDisplayLore; // NOUVEAU
+    private final List<String> rewardDisplayLore;
+    /** Faux pour une série dont les décorations n'entrent ni ne sortent d'une fusion (événements). */
+    private final boolean fusion;
     private final Map<String, CollectionItem> collectionItems = new HashMap<>();
     private final Map<Integer, ItemStack> decorativeItems = new HashMap<>();
 
@@ -30,7 +32,8 @@ public class Collection {
         this.guiTitle = ChatColor.translateAlternateColorCodes('&', config.getString("gui.title", "&cTitre Manquant"));
         this.guiSize = config.getInt("gui.size", 54);
         this.rewardCommands = config.getStringList("rewards.commands");
-        this.rewardDisplayLore = config.getStringList("rewards.reward_display"); // NOUVEAU
+        this.rewardDisplayLore = config.getStringList("rewards.reward_display");
+        this.fusion = config.getBoolean("fusion", true);
 
         this.menuItem = createMenuItem(config.getConfigurationSection("gui.menu_item"));
         loadItems(config.getConfigurationSection("items"));
@@ -42,7 +45,7 @@ public class Collection {
             for (String key : itemsSection.getKeys(false)) {
                 ConfigurationSection itemConfig = itemsSection.getConfigurationSection(key);
                 if (itemConfig != null) {
-                    collectionItems.put(key, new CollectionItem(key, itemConfig));
+                    collectionItems.put(key, new CollectionItem(key, id, itemConfig));
                 }
             }
         }
@@ -109,7 +112,17 @@ public class Collection {
 
     public List<String> getRewardDisplayLore() {
         return rewardDisplayLore;
-    } // NOUVEAU
+    }
+
+    /** Nom de la série tel qu'affiché dans la liste des séries (nom de son objet de menu). */
+    public String getDisplayName() {
+        ItemMeta meta = menuItem.getItemMeta();
+        return meta != null && meta.hasDisplayName() ? meta.getDisplayName() : id;
+    }
+
+    public boolean isFusion() {
+        return fusion;
+    }
 
     public Map<String, CollectionItem> getCollectionItems() {
         return collectionItems;

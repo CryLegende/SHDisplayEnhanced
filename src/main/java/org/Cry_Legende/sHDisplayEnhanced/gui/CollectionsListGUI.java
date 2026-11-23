@@ -20,7 +20,7 @@ public class CollectionsListGUI extends AbstractGUI {
     private final ConfigManager configManager;
 
     public CollectionsListGUI(Player player, SHDisplayEnhanced plugin) {
-        super(player, 54, "Séries de Décorations"); // Titre mis à jour
+        super(player, 54, plugin.getConfigManager().text("gui.titles.series", "&8Séries de décorations"));
         this.plugin = plugin;
         this.playerManager = plugin.getPlayerManager();
         this.configManager = plugin.getConfigManager();
@@ -54,7 +54,9 @@ public class CollectionsListGUI extends AbstractGUI {
             long completedItems = playerManager.getCompletedCount(player.getUniqueId(), collection.getId());
             boolean isCompleted = playerManager.hasCompletedCollection(player.getUniqueId(), collection);
             String progress = completedItems + " / " + totalItems;
-            String completedText = isCompleted ? "§aComplété" : "§cIncomplet";
+            String completedText = isCompleted
+                ? configManager.text("gui.collection_status.done", "&a✔ Série terminée")
+                : configManager.text("gui.collection_status.in_progress", "&7Série en cours");
 
             if (meta != null && meta.hasLore()) {
                 List<String> newLore = meta.getLore().stream()

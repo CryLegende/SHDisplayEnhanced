@@ -33,6 +33,11 @@ public class SellableItem {
         return linkedCollectionItem.getItemStack();
     }
 
+    /** Décoration vendue : c'est elle qu'on cherche et retire de l'inventaire du joueur. */
+    public CollectionItem getCollectionItem() {
+        return linkedCollectionItem;
+    }
+
     /**
      * MODIFIÉ : Retourne un NOUVEL item avec le lore du prix ajouté pour l'affichage.
      *

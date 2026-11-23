@@ -14,7 +14,7 @@ public class ShopGUI extends AbstractGUI {
     private final SHDisplayEnhanced plugin;
 
     public ShopGUI(Player player, SHDisplayEnhanced plugin) {
-        super(player, 45, "Vendre des Décorations en Double");
+        super(player, 45, plugin.getConfigManager().text("gui.titles.shop", "&8Vendre des décorations"));
         this.plugin = plugin;
     }
 
@@ -46,13 +46,13 @@ public class ShopGUI extends AbstractGUI {
             // --- CORRECTION MAJEURE ---
             // On utilise getRequiredItem() (sans le lore du prix) pour la vérification.
             if (plugin.getPlayerManager().hasCompleted(player.getUniqueId(), collectionId, itemId) &&
-                inventoryContains(player.getInventory(), sellableItem.getRequiredItem())) {
+                inventoryContains(player.getInventory(), sellableItem.getCollectionItem())) {
 
                 // On utilise getDisplayItem() (avec le lore du prix) pour l'affichage.
                 inventory.setItem(slot, sellableItem.getDisplayItem());
                 actions.put(slot, e -> {
                     // On utilise getRequiredItem() (sans le lore du prix) pour la suppression.
-                    if (removeItem(player.getInventory(), sellableItem.getRequiredItem())) {
+                    if (removeItem(player.getInventory(), sellableItem.getCollectionItem())) {
                         sellableItem.executeSellCommands(player);
                         player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_TRADE, 1f, 1f);
                         refresh();
@@ -75,18 +75,18 @@ public class ShopGUI extends AbstractGUI {
         });
     }
 
-    private boolean inventoryContains(org.bukkit.inventory.Inventory inventory, ItemStack requiredItem) {
+    private boolean inventoryContains(org.bukkit.inventory.Inventory inventory, org.Cry_Legende.sHDisplayEnhanced.model.CollectionItem decoration) {
         for (ItemStack item : inventory.getContents()) {
-            if (ItemUtils.isSimilar(item, requiredItem)) {
+            if (ItemUtils.matches(item, decoration, plugin.getConfigManager().getIdentifierKey())) {
                 return true;
             }
         }
         return false;
     }
 
-    private boolean removeItem(org.bukkit.inventory.Inventory inventory, ItemStack requiredItem) {
+    private boolean removeItem(org.bukkit.inventory.Inventory inventory, org.Cry_Legende.sHDisplayEnhanced.model.CollectionItem decoration) {
         for (ItemStack item : inventory.getContents()) {
-            if (ItemUtils.isSimilar(item, requiredItem)) {
+            if (ItemUtils.matches(item, decoration, plugin.getConfigManager().getIdentifierKey())) {
                 item.setAmount(item.getAmount() - 1);
                 return true;
             }

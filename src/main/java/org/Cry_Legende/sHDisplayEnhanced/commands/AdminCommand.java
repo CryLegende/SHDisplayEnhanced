@@ -128,6 +128,11 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                 if (plugin.getNetwork() != null) {
                     items = plugin.getNetwork().readItems(target);
                     rewards = plugin.getNetwork().readRewards(target);
+                    for (String reward : rewards) {
+                        if (reward.startsWith(org.Cry_Legende.sHDisplayEnhanced.managers.PlayerManager.MARK_PREFIX)) {
+                            items.putIfAbsent(reward, 0L);
+                        }
+                    }
                 } else {
                     items = plugin.getDatabaseManager().getCompletedItems(target);
                 }
@@ -178,13 +183,17 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                 .replace("%series%", collection.getId()).replace("%done%", String.valueOf(done))
                 .replace("%total%", String.valueOf(total)).replace("%state%", state));
         }
-        long other = items.size() - counted;
+        long registered = items.keySet().stream().filter(key -> !key.startsWith(org.Cry_Legende.sHDisplayEnhanced.managers.PlayerManager.MARK_PREFIX)).count();
+        long other = registered - counted;
         if (other > 0) {
             sender.sendMessage(plugin.message("info_other").replace("%count%", String.valueOf(other)));
         }
         sender.sendMessage(plugin.message("info_total")
             .replace("%completed%", String.valueOf(completed)).replace("%series%", String.valueOf(collections.size()))
-            .replace("%items%", String.valueOf(items.size())));
+            .replace("%items%", String.valueOf(registered)));
+        List<Integer> paliers = plugin.getPalierManager().given(items);
+        sender.sendMessage(plugin.message("info_paliers")
+            .replace("%paliers%", paliers.isEmpty() ? "-" : paliers.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(", "))));
     }
 
     @Override
