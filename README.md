@@ -33,6 +33,13 @@ après des heures de jeu) et assez de place dans l'inventaire. La case d'une dé
 le joueur la porte (un clic sans curseur l'enregistre en deux temps) et dit où elle s'obtient. Sons, titres à
 l'écran et mots au singulier ou au pluriel se règlent dans `config.yml`.
 
+Menus : tous ont le même cadre (vitres de contour sur le bord, vitres d'accent dans les colonnes 2 et 8, cases du
+milieu vides), l'objet d'information en haut au milieu, le retour en bas à gauche et les flèches de page en bas. Les
+séries, les décorations d'une série, la vente et les paliers se rangent par lignes centrées (`gui.par-ligne`) ; la
+liste des séries et le menu d'une série prennent 5 ou 6 lignes pour que leur contenu tombe au milieu
+(`gui.collection.disposition: fichier` garde à la place la case `slot` de chaque décoration). Chaque ouverture de menu
+et changement de page joue `sons.ouverture`. Vitres, tailles, cases, textes et sons se règlent dans `config.yml`.
+
 Une décoration est reconnue par l'identifiant que porte son objet (clé `objets.cle-identifiant`, valeur `bdc` dans
 la série) : un objet dont le nom ou la description a changé depuis reste reconnu. Sans `bdc`, l'objet doit avoir
 exactement le nom, la description, les enchantements et les flags de la série.

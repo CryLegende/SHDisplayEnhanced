@@ -30,6 +30,7 @@ public class ConfigManager {
     private Sound clickSound;
     private String mainMenuTitle;
     private ItemStack fillerItem;
+    private ItemStack accentItem;
     private ItemStack noCollectionsItem;
     private ItemStack backButton;
     private ItemStack lockedItem;
@@ -57,8 +58,12 @@ public class ConfigManager {
             clickSound = Sound.UI_BUTTON_CLICK;
         }
 
-        mainMenuTitle = loadString(config, "gui.main_menu.title", "&8Décorations");
+        mainMenuTitle = loadString(config, "gui.main_menu.title", "&8&lMenu &8| Décorations");
         fillerItem = createItemFromConfig(config.getConfigurationSection("gui.filler_item"));
+        // Sans section, ou avec un matériau vide ou AIR : pas de vitres d'accent
+        ConfigurationSection accentSection = config.getConfigurationSection("gui.accent_item");
+        Material accentMaterial = accentSection == null ? null : Material.matchMaterial(accentSection.getString("material", ""));
+        accentItem = accentMaterial == null || accentMaterial.isAir() ? null : createItemFromConfig(accentSection);
         noCollectionsItem = createItemFromConfig(config.getConfigurationSection("gui.no_collections_item"));
         backButton = createItemFromConfig(config.getConfigurationSection("gui.navigation.back_button"));
         lockedItem = createItemFromConfig(config.getConfigurationSection("gui.collection.locked_item"));
@@ -103,12 +108,18 @@ public class ConfigManager {
                         .filter(line -> !(values.containsKey(line.trim()) && values.get(line.trim()).isEmpty()))
                         .map(line -> ChatColor.translateAlternateColorCodes('&', fill(line, values)))
                         .collect(Collectors.toList());
-                    meta.setLore(lore);
+                    meta.setLore(withoutDoubleBlanks(lore));
                 }
                 if (section.getBoolean("glint", false)) {
                     meta.setEnchantmentGlintOverride(true);
                 }
+                // nombre affiché sur l'objet (1 à 99), variables comprises
+                int amount = amount(section.getString("amount"), values);
+                if (amount > item.getType().getMaxStackSize()) {
+                    meta.setMaxStackSize(amount);
+                }
                 item.setItemMeta(meta);
+                item.setAmount(amount);
             }
             return item;
         } catch (Exception e) {
@@ -116,6 +127,27 @@ public class ConfigManager {
             e.printStackTrace();
             return new ItemStack(Material.BARRIER, 1);
         }
+    }
+
+    /** Nombre de la clé 'amount' d'un objet de menu, variables remplacées : de 1 à 99, 1 si absent ou illisible. */
+    private static int amount(String raw, Map<String, String> values) {
+        if (raw == null || raw.isBlank()) return 1;
+        try {
+            return Math.max(1, Math.min(99, Integer.parseInt(ChatColor.stripColor(fill(raw, values)).trim())));
+        } catch (NumberFormatException e) {
+            return 1;
+        }
+    }
+
+    /** Description sans deux lignes vides de suite (une ligne retirée entre deux lignes vides n'en laisse qu'une). */
+    public static List<String> withoutDoubleBlanks(List<String> lore) {
+        List<String> out = new java.util.ArrayList<>(lore.size());
+        for (String line : lore) {
+            boolean blank = ChatColor.stripColor(line).isBlank();
+            if (blank && !out.isEmpty() && ChatColor.stripColor(out.get(out.size() - 1)).isBlank()) continue;
+            out.add(line);
+        }
+        return out;
     }
 
     private static String fill(String text, Map<String, String> values) {
@@ -207,6 +239,11 @@ public class ConfigManager {
 
     public ItemStack getFillerItem() {
         return fillerItem.clone();
+    }
+
+    /** Vitre d'accent (gui.accent_item), ou null : aucune. */
+    public ItemStack getAccentItem() {
+        return accentItem == null ? null : accentItem.clone();
     }
 
     public ItemStack getNoCollectionsItem() {

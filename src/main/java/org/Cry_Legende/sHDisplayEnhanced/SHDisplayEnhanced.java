@@ -81,6 +81,8 @@ public final class SHDisplayEnhanced extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        // un menu resté ouvert ne serait plus protégé une fois le plugin arrêté
+        org.Cry_Legende.sHDisplayEnhanced.gui.AbstractGUI.closeAll();
         if (playerManager != null) {
             for (Player player : Bukkit.getOnlinePlayers()) {
                 playerManager.savePlayerDataSync(player.getUniqueId());

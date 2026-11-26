@@ -17,12 +17,12 @@ import java.util.Map;
 
 /**
  * Menu de fusion : un bouton par rang de départ, avec les doubles que le joueur a sur lui et ceux qu'une fusion
- * prendrait. À partir de fusion.confirmation-a-partir-du-rang, un second clic confirme.
+ * prendrait. À partir de fusion.confirmation-a-partir-du-rang, un second clic confirme. Les boutons sont sur les cases
+ * gui.fusion.cases, ou centrés sur la ligne du milieu.
  */
 public class FusionGUI extends AbstractGUI {
 
     private static final String USES = "%shde_uses%";
-    private static final long CONFIRM_MILLIS = 5000;
 
     private final SHDisplayEnhanced plugin;
     /** Rang dont la fusion attend un second clic, et jusqu'à quand. */
@@ -30,7 +30,8 @@ public class FusionGUI extends AbstractGUI {
     private long pendingUntil;
 
     public FusionGUI(Player player, SHDisplayEnhanced plugin) {
-        super(player, 27, plugin.getConfigManager().text("gui.fusion.title", "&8&lDécorations &8| Fusion"));
+        super(player, Math.max(27, Math.min(54, plugin.getConfig().getInt("gui.fusion.size", 45) / 9 * 9)),
+            plugin.getConfigManager().text("gui.fusion.title", "&8&lDécorations &8| Fusion"));
         this.plugin = plugin;
     }
 
@@ -40,29 +41,29 @@ public class FusionGUI extends AbstractGUI {
         ConfigManager cfg = plugin.getConfigManager();
         FusionManager fusion = plugin.getFusionManager();
 
-        ItemStack filler = cfg.getFillerItem();
-        for (int i = 0; i < inventory.getSize(); i++) {
-            inventory.setItem(i, filler);
-        }
-
         Map<String, String> info = new HashMap<>();
         info.put("%needed%", String.valueOf(fusion.needed()));
-        inventory.setItem(4, cfg.item("gui.fusion.info", info));
+        int infoSlot = cfg.slot("gui.fusion.info", 4);
+        if (infoSlot >= 0 && infoSlot < inventory.getSize()) {
+            inventory.setItem(infoSlot, cfg.item("gui.fusion.info", info));
+        }
 
+        // un bouton par rang de départ, sur les cases gui.fusion.cases (sinon centrés sur la ligne du milieu)
         int buttons = fusion.maxRank() - 1;
-        int first = 13 - (buttons - 1);
+        List<Integer> slots = plugin.getConfig().getIntegerList("gui.fusion.cases");
+        if (slots.size() < buttons) {
+            slots = Layout.spaced(buttons, inventory.getSize());
+        }
         for (int rank = 1; rank <= buttons; rank++) {
-            int slot = first + (rank - 1) * 2;
+            int slot = slots.get(rank - 1);
+            if (slot < 0 || slot >= inventory.getSize()) continue;
             int fromRank = rank;
             inventory.setItem(slot, button(fromRank));
             actions.put(slot, e -> click(fromRank));
         }
 
-        inventory.setItem(22, cfg.getBackButton());
-        actions.put(22, e -> {
-            cfg.play(player, "clic", cfg.getClickSound());
-            new MainMenuGUI(player, plugin).open();
-        });
+        back(() -> new MainMenuGUI(player, plugin).open());
+        frame();
     }
 
     private String stars(int rank) {
@@ -119,10 +120,7 @@ public class FusionGUI extends AbstractGUI {
             }
         }
         // une ligne vide qui suivait la liste absente ne double pas l'espace
-        for (int i = lore.size() - 1; i > 0; i--) {
-            if (lore.get(i).isBlank() && lore.get(i - 1).isBlank()) lore.remove(i);
-        }
-        meta.setLore(lore);
+        meta.setLore(ConfigManager.withoutDoubleBlanks(lore));
         meta.setEnchantmentGlintOverride(ready);
         item.setItemMeta(meta);
         return item;
@@ -135,7 +133,7 @@ public class FusionGUI extends AbstractGUI {
         boolean ready = !fusion.complete(player, rank) && fusion.doubles(player, rank).total() >= fusion.needed();
         if (ready && rank >= confirmFrom && !pending(rank)) {
             pendingRank = rank;
-            pendingUntil = System.currentTimeMillis() + CONFIRM_MILLIS;
+            pendingUntil = System.currentTimeMillis() + confirmMillis();
             cfg.play(player, "clic", cfg.getClickSound());
             refresh();
             return;

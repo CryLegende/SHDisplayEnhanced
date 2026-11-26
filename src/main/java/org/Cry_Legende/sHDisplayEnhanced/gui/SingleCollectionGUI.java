@@ -11,99 +11,167 @@ import org.Cry_Legende.sHDisplayEnhanced.utils.ItemUtils;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.Sound;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
+/**
+ * Menu d'une série. En disposition « auto » (gui.collection.disposition), les décorations se rangent par rang puis par
+ * leur 'slot', centrées, et le menu prend 5 ou 6 lignes selon leur nombre ; en disposition « fichier », chacune est sur
+ * sa case 'slot' dans un menu de la taille 'gui.size' de la série.
+ */
 public class SingleCollectionGUI extends AbstractGUI {
+
+    private static final String REWARDS = "%shde_rewards%";
 
     private final Collection collection;
     private final SHDisplayEnhanced plugin;
     private final PlayerManager playerManager;
     private final ConfigManager configManager;
+    /** Case de chaque décoration dans ce menu. */
+    private final Map<CollectionItem, Integer> cells = new HashMap<>();
     /** Case dont l'enregistrement sans curseur attend un second clic, et jusqu'à quand. */
     private int pendingSlot = -1;
     private long pendingUntil;
 
     public SingleCollectionGUI(Player player, Collection collection, SHDisplayEnhanced plugin) {
-        super(player, collection.getGuiSize(), collection.getGuiTitle());
+        super(player, size(collection, plugin), collection.getGuiTitle());
         this.collection = collection;
         this.plugin = plugin;
         this.playerManager = plugin.getPlayerManager();
         this.configManager = plugin.getConfigManager();
     }
 
+    private static boolean fromFile(SHDisplayEnhanced plugin) {
+        return "fichier".equalsIgnoreCase(plugin.getConfig().getString("gui.collection.disposition", "auto").trim());
+    }
+
+    private static int size(Collection collection, SHDisplayEnhanced plugin) {
+        if (fromFile(plugin)) return collection.getGuiSize();
+        return Layout.centredSize(Math.max(1, collection.getCollectionItems().size()), perRow());
+    }
+
     @Override
     protected void build() {
         actions.clear();
+        cells.clear();
 
-        ItemStack filler = configManager.getFillerItem();
-        for (int i = 0; i < collection.getGuiSize(); i++) {
-            if (i < 9 || i > collection.getGuiSize() - 10 || i % 9 == 0 || (i + 1) % 9 == 0) {
-                inventory.setItem(i, filler);
+        for (Map.Entry<Integer, ItemStack> entry : collection.getDecorativeItems().entrySet()) {
+            if (entry.getKey() >= 0 && entry.getKey() < inventory.getSize()) {
+                inventory.setItem(entry.getKey(), entry.getValue());
             }
         }
 
-        for (Map.Entry<Integer, ItemStack> entry : collection.getDecorativeItems().entrySet()) {
-            inventory.setItem(entry.getKey(), entry.getValue());
+        // par rang, puis dans l'ordre des cases du fichier
+        List<CollectionItem> ordered = new ArrayList<>(collection.getCollectionItems().values());
+        ordered.sort(Comparator.comparingInt(CollectionItem::getRank).thenComparingInt(CollectionItem::getSlot)
+            .thenComparing(CollectionItem::getId));
+        if (fromFile(plugin)) {
+            ordered.forEach(item -> cells.put(item, item.getSlot()));
+        } else {
+            List<Integer> slots = Layout.centred(ordered.size(), inventory.getSize(), perRow());
+            for (int i = 0; i < ordered.size() && i < slots.size(); i++) {
+                cells.put(ordered.get(i), slots.get(i));
+            }
         }
 
-        for (CollectionItem collectionItem : collection.getCollectionItems().values()) {
+        for (CollectionItem collectionItem : ordered) {
+            Integer cell = cells.get(collectionItem);
+            if (cell == null || cell < 0 || cell >= inventory.getSize()) continue;
             if (playerManager.hasCompleted(player.getUniqueId(), collection.getId(), collectionItem.getId())) {
-                addUnlockedItem(collectionItem);
+                addUnlockedItem(collectionItem, cell);
             } else {
-                addLockedItem(collectionItem);
+                addLockedItem(collectionItem, cell);
             }
         }
 
         if (collection.getRewardDisplayLore() != null && !collection.getRewardDisplayLore().isEmpty()) {
-            ItemStack rewardInfo = configManager.getRewardInfoItem();
-            ItemMeta meta = rewardInfo.getItemMeta();
-            if (meta != null) {
-                List<String> lore = meta.hasLore() ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
-                collection.getRewardDisplayLore().forEach(line -> lore.add(ChatColor.translateAlternateColorCodes('&', "&7- " + line)));
-                meta.setLore(lore);
-                rewardInfo.setItemMeta(meta);
+            int slot = configManager.slot("gui.collection.reward_info_item", 4);
+            if (slot >= 0 && slot < inventory.getSize()) {
+                inventory.setItem(slot, rewardItem());
             }
-            inventory.setItem(4, rewardInfo);
         }
 
-        inventory.setItem(49, configManager.getBackButton());
-        actions.put(49, (event) -> {
-            configManager.play(player, "clic", configManager.getClickSound());
-            new CollectionsListGUI(player, plugin).open();
-        });
+        back(() -> new CollectionsListGUI(player, plugin).open());
+        frame();
     }
 
-    private void addUnlockedItem(CollectionItem collectionItem) {
+    /**
+     * Récompense de la série : description 'lore' (ou 'lore_done' une fois la série terminée, et l'objet brille),
+     * dont la ligne %shde_rewards% devient les lignes de la récompense (gui.collection.reward_line) ; sans cette
+     * ligne, la récompense s'ajoute à la fin.
+     */
+    private ItemStack rewardItem() {
+        FileConfiguration config = plugin.getConfig();
+        UUID uuid = player.getUniqueId();
+        boolean done = playerManager.hasCompletedCollection(uuid, collection)
+            || playerManager.hasMark(uuid, PlayerManager.SERIES_PREFIX + collection.getId());
+        String base = "gui.collection.reward_info_item.";
+        List<String> template = done && config.isList(base + "lore_done") ? config.getStringList(base + "lore_done") : config.getStringList(base + "lore");
+        String rewardLine = config.getString("gui.collection.reward_line", "&7- %reward%");
+        List<String> rewards = new ArrayList<>();
+        collection.getRewardDisplayLore().forEach(line -> rewards.add(ChatColor.translateAlternateColorCodes('&', rewardLine.replace("%reward%", line))));
+
+        List<String> lore = new ArrayList<>();
+        boolean placed = false;
+        for (String line : template) {
+            if (ChatColor.stripColor(line).contains(REWARDS)) {
+                lore.addAll(rewards);
+                placed = true;
+            } else {
+                lore.add(ChatColor.translateAlternateColorCodes('&', line));
+            }
+        }
+        if (!placed) lore.addAll(rewards);
+
+        ItemStack rewardInfo = configManager.getRewardInfoItem();
+        ItemMeta meta = rewardInfo.getItemMeta();
+        if (meta != null) {
+            meta.setLore(ConfigManager.withoutDoubleBlanks(lore));
+            if (done && config.getBoolean(base + "glint_done", true)) {
+                meta.setEnchantmentGlintOverride(true);
+            }
+            rewardInfo.setItemMeta(meta);
+        }
+        return rewardInfo;
+    }
+
+    private void addUnlockedItem(CollectionItem collectionItem, int cell) {
         ItemStack unlockedDisplay = collectionItem.getItemStack().clone();
         ItemMeta meta = unlockedDisplay.getItemMeta();
         List<String> lore = meta.hasLore() ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
         long completionDate = playerManager.getCompletionDate(player.getUniqueId(), collection.getId(), collectionItem.getId());
-        String formattedDate = new SimpleDateFormat("dd/MM/yyyy").format(new Date(completionDate));
+        String pattern = plugin.getConfig().getString("gui.collection.date_format", "dd/MM/yyyy");
+        String formattedDate;
+        try {
+            formattedDate = new SimpleDateFormat(pattern).format(new Date(completionDate));
+        } catch (IllegalArgumentException e) {
+            formattedDate = new SimpleDateFormat("dd/MM/yyyy").format(new Date(completionDate));
+        }
         for (String line : configManager.getUnlockedLore()) {
             lore.add(ChatColor.translateAlternateColorCodes('&', line.replace("%date%", formattedDate)));
         }
         meta.setLore(lore);
         unlockedDisplay.setItemMeta(meta);
-        inventory.setItem(collectionItem.getSlot(), unlockedDisplay);
+        inventory.setItem(cell, unlockedDisplay);
     }
 
-    private void addLockedItem(CollectionItem collectionItem) {
+    private void addLockedItem(CollectionItem collectionItem, int cell) {
         ItemStack lockedDisplay = configManager.getLockedItem().clone();
         ItemMeta meta = lockedDisplay.getItemMeta();
         String requiredItemName = collectionItem.getDisplayName();
         int heldSlot = heldSlot(collectionItem);
-        boolean pending = heldSlot >= 0 && pendingSlot == collectionItem.getSlot() && System.currentTimeMillis() < pendingUntil;
+        boolean pending = heldSlot >= 0 && pendingSlot == cell && System.currentTimeMillis() < pendingUntil;
         meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', configManager.getLockedItemName().replace("%item_name%", requiredItemName)));
         List<String> lore = new ArrayList<>();
         for (String line : configManager.getLockedItemLore()) {
@@ -121,11 +189,11 @@ public class SingleCollectionGUI extends AbstractGUI {
             extra.forEach(line -> lore.add(ChatColor.translateAlternateColorCodes('&', line)));
             meta.setEnchantmentGlintOverride(true);
         }
-        meta.setLore(lore);
+        meta.setLore(ConfigManager.withoutDoubleBlanks(lore));
         lockedDisplay.setItemMeta(meta);
-        inventory.setItem(collectionItem.getSlot(), lockedDisplay);
+        inventory.setItem(cell, lockedDisplay);
 
-        actions.put(collectionItem.getSlot(), (event) -> {
+        actions.put(cell, (event) -> {
             // Avec SHNetwork, les décorations du joueur viennent de la base : avant leur lecture, rien ne s'enregistre
             NetworkDisplay network = plugin.getNetwork();
             if (network != null && !network.isLoaded(player.getUniqueId())) {
@@ -152,9 +220,9 @@ public class SingleCollectionGUI extends AbstractGUI {
                 player.sendMessage(plugin.message("cursor_item_required").replace("%item%", requiredItemName));
                 return;
             }
-            if (pendingSlot != collectionItem.getSlot() || System.currentTimeMillis() >= pendingUntil) {
-                pendingSlot = collectionItem.getSlot();
-                pendingUntil = System.currentTimeMillis() + 5000;
+            if (pendingSlot != cell || System.currentTimeMillis() >= pendingUntil) {
+                pendingSlot = cell;
+                pendingUntil = System.currentTimeMillis() + confirmMillis();
                 configManager.play(player, "clic", configManager.getClickSound());
                 refresh();
                 return;
