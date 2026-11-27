@@ -169,12 +169,6 @@ public class PalierManager {
     }
 
     private void grant(Player player, List<Palier> won) {
-        for (Palier palier : won) {
-            for (String command : palier.commands()) {
-                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command.replace("%player%", player.getName()));
-            }
-        }
-        plugin.getConfigManager().play(player, "palier", Sound.UI_TOAST_CHALLENGE_COMPLETE);
         UUID uuid = player.getUniqueId();
         int registered = plugin.getPlayerManager().getRegisteredCount(uuid);
         // récompenses identiques regroupées : « 2 LuckyBlocks Bleus ×4 »
@@ -190,7 +184,14 @@ public class PalierManager {
             ? plugin.message("palier_reached").replace("%palier%", String.valueOf(won.get(0).count()))
             : plugin.message("paliers_reached").replace("%from%", String.valueOf(won.get(0).count()))
                 .replace("%to%", String.valueOf(won.get(won.size() - 1).count()));
+        // Titre du bloc de récompense d'abord, puis les commandes, qui écrivent leurs lignes (clés, SHCoins, sm…)
         player.sendMessage(message.replace("%rewards%", rewards));
+        for (Palier palier : won) {
+            for (String command : palier.commands()) {
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command.replace("%player%", player.getName()));
+            }
+        }
+        plugin.getConfigManager().play(player, "palier", Sound.UI_TOAST_CHALLENGE_COMPLETE);
         Palier next = next(uuid, registered);
         if (next != null) {
             player.sendMessage(plugin.message("palier_next")
