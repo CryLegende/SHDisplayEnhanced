@@ -107,12 +107,22 @@ public class FusionManager {
     public record Result(Status status, CollectionItem item) {
     }
 
-    /** Vrai quand le joueur a déjà enregistré toutes les décorations qu'une fusion de ce rang peut donner. */
+    /**
+     * Vrai quand une fusion peut encore donner cette décoration au joueur : il ne l'a pas enregistrée et ne l'a jamais
+     * reçue d'une fusion. Sans la marque de fusion, une décoration gardée hors collection (coffre, île) laisserait le
+     * rang « incomplet » et la fusion la redonnerait sans fin, chaque copie revendue plus cher que les doubles pris.
+     */
+    private boolean obtainable(UUID uuid, CollectionItem decoration) {
+        PlayerManager players = plugin.getPlayerManager();
+        return !players.hasCompleted(uuid, decoration.getCollectionId(), decoration.getId())
+            && !players.hasMark(uuid, PlayerManager.FUSION_PREFIX + decoration.getFullId());
+    }
+
+    /** Vrai quand plus aucune décoration de ce rang ne peut sortir d'une fusion pour le joueur. */
     public boolean complete(Player player, int rank) {
         UUID uuid = player.getUniqueId();
         List<CollectionItem> results = results(rank);
-        return !results.isEmpty() && results.stream()
-            .allMatch(d -> plugin.getPlayerManager().hasCompleted(uuid, d.getCollectionId(), d.getId()));
+        return !results.isEmpty() && results.stream().noneMatch(d -> obtainable(uuid, d));
     }
 
     /**
@@ -136,6 +146,10 @@ public class FusionManager {
             return new Result(Status.NO_ROOM, null);
         }
         CollectionItem result = choose(player, results);
+        if (result == null) {
+            inventory.setStorageContents(before);
+            return new Result(Status.COMPLETE, null);
+        }
         int had = held(inventory, result);
         String command = plugin.getConfig().getString("fusion.commande", "blockdisplaycreator custom-block give %bdc% %player% 1")
             .replace("%bdc%", result.getBdc()).replace("%player%", player.getName());
@@ -145,6 +159,13 @@ public class FusionManager {
             plugin.getLogger().severe("Fusion de " + player.getName() + " annulée, doubles rendus : la commande « " + command
                 + " » n'a pas donné " + result.getFullId() + " (identifiant bdc '" + result.getBdc() + "' inconnu ?).");
             return new Result(Status.FAILED, null);
+        }
+        plugin.getPlayerManager().recordMark(player.getUniqueId(), PlayerManager.FUSION_PREFIX + result.getFullId());
+        for (String after : plugin.getConfig().getStringList("fusion.commandes-apres")) {
+            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), after
+                .replace("%player%", player.getName())
+                .replace("%from%", String.valueOf(rank))
+                .replace("%item%", result.getFullId()));
         }
         return new Result(Status.DONE, result);
     }
@@ -188,8 +209,8 @@ public class FusionManager {
     }
 
     /**
-     * Décoration obtenue : au hasard parmi celles que le joueur n'a ni enregistrées ni sur lui, sinon parmi celles
-     * qu'il n'a pas enregistrées, sinon parmi toutes.
+     * Décoration obtenue : au hasard parmi celles qu'une fusion peut encore lui donner (voir obtainable), d'abord celles
+     * qu'il n'a pas sur lui ; null quand il n'y en a plus.
      */
     private CollectionItem choose(Player player, List<CollectionItem> results) {
         UUID uuid = player.getUniqueId();
@@ -199,13 +220,13 @@ public class FusionManager {
             if (decoration != null) held.add(decoration);
         }
         List<CollectionItem> missing = new ArrayList<>();
-        List<CollectionItem> unregistered = new ArrayList<>();
+        List<CollectionItem> obtainable = new ArrayList<>();
         for (CollectionItem decoration : results) {
-            if (plugin.getPlayerManager().hasCompleted(uuid, decoration.getCollectionId(), decoration.getId())) continue;
-            unregistered.add(decoration);
+            if (!obtainable(uuid, decoration)) continue;
+            obtainable.add(decoration);
             if (!held.contains(decoration)) missing.add(decoration);
         }
-        List<CollectionItem> pool = !missing.isEmpty() ? missing : !unregistered.isEmpty() ? unregistered : results;
-        return pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
+        List<CollectionItem> pool = !missing.isEmpty() ? missing : obtainable;
+        return pool.isEmpty() ? null : pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
     }
 }

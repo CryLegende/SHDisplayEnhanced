@@ -42,7 +42,7 @@ sell_item_missing: "&7&l« &c&lSH &8&l» &7Cette décoration n'est plus dans vot
 # Fusion des doubles
 fusion_done: "&7&l« &a&lSH &8&l» &7Fusion réussie, vous obtenez %item%&7."
 fusion_missing: "&7&l« &c&lSH &8&l» &7Il faut &c%needed% %from% &7déjà enregistrés dans votre inventaire."
-fusion_complete: "&7&l« &e&lSH &8&l» &7Vous avez déjà toutes les %to%&7, gardez ou vendez vos doubles."
+fusion_complete: "&7&l« &e&lSH &8&l» &7Vous avez déjà obtenu toutes les %to%&7 (enregistrées ou par fusion), gardez ou vendez vos doubles."
 fusion_full: "&7&l« &c&lSH &8&l» &7Faites de la place dans votre &cinventaire &7pour recevoir la décoration."
 fusion_failed: "&7&l« &c&lSH &8&l» &7La fusion n'a pas pu se faire, vos doubles vous sont rendus."
 

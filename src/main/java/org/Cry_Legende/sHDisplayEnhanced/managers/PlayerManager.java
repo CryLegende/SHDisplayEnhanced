@@ -18,6 +18,8 @@ public class PlayerManager {
     public static final String PALIER_PREFIX = MARK_PREFIX + "palier.";
     /** « #serie.grenouilles » = récompense de la série donnée (sans base partagée, qui la note elle-même). */
     public static final String SERIES_PREFIX = MARK_PREFIX + "serie.";
+    /** « #fusion.peluche.jake » = décoration déjà reçue d'une fusion : une fusion ne la redonne jamais. */
+    public static final String FUSION_PREFIX = MARK_PREFIX + "fusion.";
 
     private final SHDisplayEnhanced plugin;
     // Lu et écrit depuis le thread principal et depuis les tâches asynchrones de chargement/sauvegarde

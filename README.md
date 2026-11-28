@@ -19,7 +19,8 @@ Menu `/deco` des décorations (objets de BlockDisplayCreator ou tout autre objet
 - **Séries** : le joueur enregistre une décoration en la posant depuis son curseur sur sa case ; elle quitte son
   inventaire et rejoint sa collection. Une série terminée donne sa récompense.
 - **Fusion des doubles** : 5 décorations d'un même rang, déjà enregistrées, donnent une décoration du rang au-dessus,
-  en priorité une qui manque à la collection du joueur (rang maximum réglable, séries d'événement exclues).
+  toujours une qui manque à la collection du joueur et qu'il n'a jamais reçue d'une fusion : une même décoration
+  ne sort qu'une fois par joueur (rang maximum réglable, séries d'événement exclues).
 - **Paliers de collection** : une récompense à chaque nombre de décorations enregistrées, toutes séries confondues ;
   un palier atteint avant son ajout est donné à la connexion suivante, une seule fois.
 - **Vente** : les doubles d'une décoration enregistrée se revendent au serveur (`shop.yml`), triés par série puis par
@@ -27,7 +28,8 @@ Menu `/deco` des décorations (objets de BlockDisplayCreator ou tout autre objet
 
 Sécurité et confort : un double-clic ne compte qu'une fois (`gui.delai-entre-clics-ms`) ; une fusion à partir d'un
 rang réglable et une vente à partir d'un rang réglable demandent un second clic ; une fusion est refusée quand
-l'inventaire ne peut pas recevoir la décoration ou quand le rang au-dessus est déjà complet, et les doubles sont
+l'inventaire ne peut pas recevoir la décoration ou quand plus aucune décoration du rang au-dessus ne peut sortir
+d'une fusion pour ce joueur (une copie gardée hors collection ne relance donc pas les fusions), et les doubles sont
 rendus si la commande de remise ne donne rien. Un palier attend une permission réglable (par exemple celle donnée
 après des heures de jeu) et assez de place dans l'inventaire. La case d'une décoration à enregistrer brille quand
 le joueur la porte (un clic sans curseur l'enregistre en deux temps) et dit où elle s'obtient. Sons, titres à
