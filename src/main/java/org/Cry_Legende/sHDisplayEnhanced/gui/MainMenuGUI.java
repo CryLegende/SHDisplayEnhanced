@@ -93,7 +93,7 @@ public class MainMenuGUI extends AbstractGUI {
         int ready = ready(player, plugin);
         values.put("%shde_ready_line%", ready == 0 ? "" : cfg.text("gui.main_menu.ready_line", "&a%ready% &7de votre inventaire attendent leur case.")
             .replace("%ready%", cfg.count(ready, "decoration")));
-        values.put("%shde_fusion_count%", String.valueOf(plugin.getFusionManager().needed()));
+        values.put("%shde_fusion_count%", String.valueOf(plugin.getFusionManager().needed(1)));
         PalierManager.Palier next = plugin.getPalierManager().next(uuid, registered);
         values.put("%shde_next_palier%", next == null ? "" : String.valueOf(next.count()));
         values.put("%shde_next_palier_remaining%", next == null ? "0" : cfg.count(next.count() - registered, "decoration"));

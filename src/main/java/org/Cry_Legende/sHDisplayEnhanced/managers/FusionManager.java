@@ -17,7 +17,8 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Fusion des doubles : un nombre de décorations d'un même rang, déjà enregistrées par le joueur, donnent une décoration
+ * Fusion des doubles : un nombre de décorations d'un même rang (plus grand pour un rang plus rare), déjà enregistrées
+ * par le joueur, donnent une décoration
  * du rang au-dessus tirée au hasard, qu'il l'ait déjà ou non (un doublon fait partie du jeu). Le joueur fusionne autant
  * qu'il veut. Les séries marquées 'fusion: false' n'y entrent pas.
  */
@@ -50,9 +51,10 @@ public class FusionManager {
         return plugin.getConfig().getBoolean("fusion.actif", true);
     }
 
-    /** Nombre de doubles qu'il faut pour une fusion. */
-    public int needed() {
-        return Math.max(2, plugin.getConfig().getInt("fusion.nombre", 5));
+    /** Nombre de doubles de ce rang qu'il faut pour une fusion (fusion.nombre-par-rang, sinon fusion.nombre). */
+    public int needed(int rank) {
+        int base = plugin.getConfig().getInt("fusion.nombre", 5);
+        return Math.max(2, plugin.getConfig().getInt("fusion.nombre-par-rang." + rank, base));
     }
 
     /** Rang le plus haut qu'une fusion peut donner. */
@@ -114,7 +116,7 @@ public class FusionManager {
         if (!isEnabled() || rank < 1 || rank >= maxRank()) return new Result(Status.FAILED, null);
         List<CollectionItem> results = results(rank);
         if (results.isEmpty()) return new Result(Status.FAILED, null);
-        Map<CollectionItem, Integer> picked = doubles(player, rank).pick(needed());
+        Map<CollectionItem, Integer> picked = doubles(player, rank).pick(needed(rank));
         if (picked.isEmpty()) return new Result(Status.MISSING, null);
         PlayerInventory inventory = player.getInventory();
         ItemStack[] before = cloneAll(inventory.getStorageContents());

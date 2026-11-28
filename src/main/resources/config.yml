@@ -55,8 +55,13 @@ objets:
 # Si la commande ne donne rien (identifiant 'bdc' faux), les doubles sont rendus.
 fusion:
   actif: true
-  # Doubles d'un même rang pris par une fusion
+  # Doubles d'un même rang pris par une fusion, selon le rang des doubles (1 = ✯ vers ✯✯, 2 = ✯✯ vers ✯✯✯…) :
+  # plus le rang est rare, plus il en faut. 'nombre' sert à un rang absent de 'nombre-par-rang'.
   nombre: 5
+  nombre-par-rang:
+    1: 5
+    2: 7
+    3: 9
   # Rang le plus haut qu'une fusion peut donner (les rangs au-dessus ne s'obtiennent pas par fusion)
   rang-maximum: 4
   # Rang de départ à partir duquel une fusion demande un second clic de confirmation
@@ -289,7 +294,7 @@ gui:
     # Ligne %shde_ready_line% (retirée quand aucune) : %ready% = décorations de l'inventaire pas encore enregistrées
     ready_line: " &a• &f%ready% &7de votre inventaire à enregistrer"
     # Variables : %shde_registered% (décorations enregistrées), %shde_global_progress% (pourcentage de toutes les
-    # séries), %shde_collections_completed%, %shde_collections_total%, %shde_fusion_count% (doubles par fusion),
+    # séries), %shde_collections_completed%, %shde_collections_total%, %shde_fusion_count% (doubles par fusion de ✯),
     # %shde_next_palier%, %shde_next_palier_remaining%, %shde_next_palier_line%, %shde_ready_line%.
     # Un bouton absent n'est pas affiché ; fusion et paliers disparaissent aussi quand ils sont désactivés.
     items:
@@ -312,7 +317,7 @@ gui:
         slot: 12
         lore:
           - ""
-          - "&8&l« &7Fusionnez &d%shde_fusion_count% doubles &7d'un même rang"
+          - "&8&l« &7Fusionnez &dvos doubles &7d'un même rang"
           - "&7en une décoration du rang au-dessus. &8&l»"
           - ""
           - "&8&o(( &d&oCliquez pour fusionner &8&o))"
@@ -359,7 +364,7 @@ gui:
       - 20
       - 22
       - 24
-    # %needed% = doubles pris par une fusion
+    # %needed% = doubles pris par une fusion de ✯ (chaque bouton montre ceux de son rang)
     info:
       material: OAK_SIGN
       name: "&eComment fusionner ?"
@@ -369,10 +374,10 @@ gui:
         - "&8&l« &7Un double est une décoration de votre"
         - "&7inventaire déjà enregistrée. &8&l»"
         - ""
-        - "&d%needed% doubles &7d'un même rang donnent"
+        - "&dVos doubles &7d'un même rang donnent"
         - "&7une décoration du rang au-dessus,"
         - "&7tirée au hasard."
-    # Un bouton par rang de départ. %from% et %to% = rangs (gui.rangs), %needed%, %have% = doubles sur le joueur
+    # Un bouton par rang de départ. %from% et %to% = rangs (gui.rangs), %needed% = doubles qu'il faut, %have% = doubles sur le joueur
     # (« 3 doubles »), %state% = ligne 'ready', 'confirm' ou 'missing' (%missing% = doubles manquants).
     # La ligne %shde_uses% devient, seulement quand la fusion est possible, la ligne 'uses_title' puis la liste des
     # doubles qu'elle prendrait ('uses_line', %amount% et %item%) ; sinon elle disparaît avec la ligne vide qui la suit.
@@ -381,6 +386,7 @@ gui:
       name: "%from% &7➜ %to%"
       lore:
         - ""
+        - " &d• &7Il faut &f%needed% %from%"
         - " &d• &7Vous avez &f%have% %from%"
         - ""
         - "%shde_uses%"

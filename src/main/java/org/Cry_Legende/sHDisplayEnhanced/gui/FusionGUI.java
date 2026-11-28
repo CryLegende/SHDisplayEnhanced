@@ -42,7 +42,7 @@ public class FusionGUI extends AbstractGUI {
         FusionManager fusion = plugin.getFusionManager();
 
         Map<String, String> info = new HashMap<>();
-        info.put("%needed%", String.valueOf(fusion.needed()));
+        info.put("%needed%", String.valueOf(fusion.needed(1)));
         int infoSlot = cfg.slot("gui.fusion.info", 4);
         if (infoSlot >= 0 && infoSlot < inventory.getSize()) {
             inventory.setItem(infoSlot, cfg.item("gui.fusion.info", info));
@@ -78,13 +78,13 @@ public class FusionGUI extends AbstractGUI {
         ConfigManager cfg = plugin.getConfigManager();
         FusionManager fusion = plugin.getFusionManager();
         FusionManager.Doubles doubles = fusion.doubles(player, rank);
-        int needed = fusion.needed();
+        int needed = fusion.needed(rank);
         boolean ready = doubles.total() >= needed;
 
         Map<String, String> values = new HashMap<>();
         values.put("%from%", stars(rank));
         values.put("%to%", stars(rank + 1));
-        values.put("%needed%", String.valueOf(needed));
+        values.put("%needed%", cfg.count(needed, "double"));
         values.put("%have%", cfg.count(doubles.total(), "double"));
         String state;
         if (!ready) {
@@ -127,7 +127,7 @@ public class FusionGUI extends AbstractGUI {
         ConfigManager cfg = plugin.getConfigManager();
         FusionManager fusion = plugin.getFusionManager();
         int confirmFrom = plugin.getConfig().getInt("fusion.confirmation-a-partir-du-rang", 3);
-        boolean ready = fusion.doubles(player, rank).total() >= fusion.needed();
+        boolean ready = fusion.doubles(player, rank).total() >= fusion.needed(rank);
         if (ready && rank >= confirmFrom && !pending(rank)) {
             pendingRank = rank;
             pendingUntil = System.currentTimeMillis() + confirmMillis();
@@ -145,7 +145,7 @@ public class FusionGUI extends AbstractGUI {
                 default -> "fusion_missing";
             };
             player.sendMessage(plugin.message(key)
-                .replace("%needed%", cfg.count(fusion.needed(), "double"))
+                .replace("%needed%", cfg.count(fusion.needed(rank), "double"))
                 .replace("%from%", ChatColor.translateAlternateColorCodes('&', stars(rank)))
                 .replace("%to%", ChatColor.translateAlternateColorCodes('&', stars(rank + 1))));
             refresh();

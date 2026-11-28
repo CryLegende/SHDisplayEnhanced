@@ -18,7 +18,8 @@ Menu `/deco` des décorations (objets de BlockDisplayCreator ou tout autre objet
 
 - **Séries** : le joueur enregistre une décoration en la posant depuis son curseur sur sa case ; elle quitte son
   inventaire et rejoint sa collection. Une série terminée donne sa récompense.
-- **Fusion des doubles** : 5 décorations d'un même rang, déjà enregistrées, donnent une décoration du rang au-dessus,
+- **Fusion des doubles** : des décorations d'un même rang, déjà enregistrées, donnent une décoration du rang au-dessus
+  (5 ✯, 7 ✯✯ ou 9 ✯✯✯ par défaut, `fusion.nombre-par-rang`),
   tirée au hasard, qu'il l'ait déjà ou non (un doublon fait partie du jeu) ; le joueur fusionne autant qu'il veut
   (rang maximum réglable, séries d'événement exclues).
 - **Paliers de collection** : une récompense à chaque nombre de décorations enregistrées, toutes séries confondues ;
