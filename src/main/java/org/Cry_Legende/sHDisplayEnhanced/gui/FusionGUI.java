@@ -79,8 +79,7 @@ public class FusionGUI extends AbstractGUI {
         FusionManager fusion = plugin.getFusionManager();
         FusionManager.Doubles doubles = fusion.doubles(player, rank);
         int needed = fusion.needed();
-        boolean complete = fusion.complete(player, rank);
-        boolean ready = !complete && doubles.total() >= needed;
+        boolean ready = doubles.total() >= needed;
 
         Map<String, String> values = new HashMap<>();
         values.put("%from%", stars(rank));
@@ -88,9 +87,7 @@ public class FusionGUI extends AbstractGUI {
         values.put("%needed%", String.valueOf(needed));
         values.put("%have%", cfg.count(doubles.total(), "double"));
         String state;
-        if (complete) {
-            state = plugin.getConfig().getString("gui.fusion.complete", "&8&o(( &7&oVous avez déjà toutes les %to% &8&o))");
-        } else if (!ready) {
+        if (!ready) {
             state = plugin.getConfig().getString("gui.fusion.missing", "&8&o(( &c&oIl vous manque %missing% &8&o))")
                 .replace("%missing%", cfg.count(needed - doubles.total(), "double"));
         } else if (pending(rank)) {
@@ -130,7 +127,7 @@ public class FusionGUI extends AbstractGUI {
         ConfigManager cfg = plugin.getConfigManager();
         FusionManager fusion = plugin.getFusionManager();
         int confirmFrom = plugin.getConfig().getInt("fusion.confirmation-a-partir-du-rang", 3);
-        boolean ready = !fusion.complete(player, rank) && fusion.doubles(player, rank).total() >= fusion.needed();
+        boolean ready = fusion.doubles(player, rank).total() >= fusion.needed();
         if (ready && rank >= confirmFrom && !pending(rank)) {
             pendingRank = rank;
             pendingUntil = System.currentTimeMillis() + confirmMillis();
@@ -143,7 +140,6 @@ public class FusionGUI extends AbstractGUI {
         if (result.status() != FusionManager.Status.DONE) {
             cfg.play(player, "refus", Sound.ENTITY_VILLAGER_NO);
             String key = switch (result.status()) {
-                case COMPLETE -> "fusion_complete";
                 case NO_ROOM -> "fusion_full";
                 case FAILED -> "fusion_failed";
                 default -> "fusion_missing";

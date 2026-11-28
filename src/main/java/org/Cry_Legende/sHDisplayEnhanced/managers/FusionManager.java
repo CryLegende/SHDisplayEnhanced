@@ -10,17 +10,16 @@ import org.bukkit.inventory.PlayerInventory;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Fusion des doubles : un nombre de décorations d'un même rang, déjà enregistrées par le joueur, donnent une décoration
- * du rang au-dessus, en priorité une qui manque à sa collection. Les séries marquées 'fusion: false' n'y entrent pas.
+ * du rang au-dessus tirée au hasard, qu'il l'ait déjà ou non (un doublon fait partie du jeu). Le joueur fusionne autant
+ * qu'il veut. Les séries marquées 'fusion: false' n'y entrent pas.
  */
 public class FusionManager {
 
@@ -102,39 +101,19 @@ public class FusionManager {
     }
 
     /** Issue d'une fusion : la décoration obtenue, ou la raison du refus (rien n'est alors retiré). */
-    public enum Status { DONE, MISSING, COMPLETE, NO_ROOM, FAILED }
+    public enum Status { DONE, MISSING, NO_ROOM, FAILED }
 
     public record Result(Status status, CollectionItem item) {
     }
 
     /**
-     * Vrai quand une fusion peut encore donner cette décoration au joueur : il ne l'a pas enregistrée et ne l'a jamais
-     * reçue d'une fusion. Sans la marque de fusion, une décoration gardée hors collection (coffre, île) laisserait le
-     * rang « incomplet » et la fusion la redonnerait sans fin, chaque copie revendue plus cher que les doubles pris.
-     */
-    private boolean obtainable(UUID uuid, CollectionItem decoration) {
-        PlayerManager players = plugin.getPlayerManager();
-        return !players.hasCompleted(uuid, decoration.getCollectionId(), decoration.getId())
-            && !players.hasMark(uuid, PlayerManager.FUSION_PREFIX + decoration.getFullId());
-    }
-
-    /** Vrai quand plus aucune décoration de ce rang ne peut sortir d'une fusion pour le joueur. */
-    public boolean complete(Player player, int rank) {
-        UUID uuid = player.getUniqueId();
-        List<CollectionItem> results = results(rank);
-        return !results.isEmpty() && results.stream().noneMatch(d -> obtainable(uuid, d));
-    }
-
-    /**
-     * Fusionne les doubles de ce rang (fil principal). Refusée sans assez de doubles, quand le rang au-dessus est
-     * déjà complet, ou quand l'inventaire ne peut pas recevoir la décoration obtenue. Si la commande de remise ne
-     * donne rien, les doubles sont rendus.
+     * Fusionne les doubles de ce rang (fil principal). Refusée sans assez de doubles, ou quand l'inventaire ne peut pas
+     * recevoir la décoration obtenue. Si la commande de remise ne donne rien, les doubles sont rendus.
      */
     public Result fuse(Player player, int rank) {
         if (!isEnabled() || rank < 1 || rank >= maxRank()) return new Result(Status.FAILED, null);
         List<CollectionItem> results = results(rank);
         if (results.isEmpty()) return new Result(Status.FAILED, null);
-        if (complete(player, rank)) return new Result(Status.COMPLETE, null);
         Map<CollectionItem, Integer> picked = doubles(player, rank).pick(needed());
         if (picked.isEmpty()) return new Result(Status.MISSING, null);
         PlayerInventory inventory = player.getInventory();
@@ -145,11 +124,7 @@ public class FusionManager {
             inventory.setStorageContents(before);
             return new Result(Status.NO_ROOM, null);
         }
-        CollectionItem result = choose(player, results);
-        if (result == null) {
-            inventory.setStorageContents(before);
-            return new Result(Status.COMPLETE, null);
-        }
+        CollectionItem result = results.get(ThreadLocalRandom.current().nextInt(results.size()));
         int had = held(inventory, result);
         String command = plugin.getConfig().getString("fusion.commande", "blockdisplaycreator custom-block give %bdc% %player% 1")
             .replace("%bdc%", result.getBdc()).replace("%player%", player.getName());
@@ -160,7 +135,6 @@ public class FusionManager {
                 + " » n'a pas donné " + result.getFullId() + " (identifiant bdc '" + result.getBdc() + "' inconnu ?).");
             return new Result(Status.FAILED, null);
         }
-        plugin.getPlayerManager().recordMark(player.getUniqueId(), PlayerManager.FUSION_PREFIX + result.getFullId());
         for (String after : plugin.getConfig().getStringList("fusion.commandes-apres")) {
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), after
                 .replace("%player%", player.getName())
@@ -206,27 +180,5 @@ public class FusionManager {
             inventory.setItem(take[0], stack.getAmount() <= 0 ? null : stack);
         }
         return true;
-    }
-
-    /**
-     * Décoration obtenue : au hasard parmi celles qu'une fusion peut encore lui donner (voir obtainable), d'abord celles
-     * qu'il n'a pas sur lui ; null quand il n'y en a plus.
-     */
-    private CollectionItem choose(Player player, List<CollectionItem> results) {
-        UUID uuid = player.getUniqueId();
-        Set<CollectionItem> held = new HashSet<>();
-        for (ItemStack stack : player.getInventory().getStorageContents()) {
-            CollectionItem decoration = plugin.getCollectionManager().identify(stack);
-            if (decoration != null) held.add(decoration);
-        }
-        List<CollectionItem> missing = new ArrayList<>();
-        List<CollectionItem> obtainable = new ArrayList<>();
-        for (CollectionItem decoration : results) {
-            if (!obtainable(uuid, decoration)) continue;
-            obtainable.add(decoration);
-            if (!held.contains(decoration)) missing.add(decoration);
-        }
-        List<CollectionItem> pool = !missing.isEmpty() ? missing : obtainable;
-        return pool.isEmpty() ? null : pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
     }
 }

@@ -49,10 +49,10 @@ objets:
   # Vide : toutes les décorations sont reconnues à leur nom et leur description.
   cle-identifiant: "blockdisplaycreator:custom-block-material"
 
-# Fusion des doubles : un double est une décoration de l'inventaire que le joueur a déjà enregistrée. Une fusion ne
-# donne qu'une décoration que le joueur n'a pas enregistrée et n'a jamais reçue d'une fusion (marque « #fusion.<série>.<id> »
-# dans playerdata.db) : elle est refusée quand il ne reste plus rien de tel au rang au-dessus, et quand l'inventaire
-# n'a pas la place de recevoir la décoration. Si la commande ne donne rien (identifiant 'bdc' faux), les doubles sont rendus.
+# Fusion des doubles : un double est une décoration de l'inventaire que le joueur a déjà enregistrée. Une fusion donne
+# une décoration du rang au-dessus tirée au hasard, qu'il l'ait déjà ou non : un doublon fait partie du jeu, et le
+# joueur fusionne autant qu'il veut. Elle est refusée quand l'inventaire n'a pas la place de recevoir la décoration.
+# Si la commande ne donne rien (identifiant 'bdc' faux), les doubles sont rendus.
 fusion:
   actif: true
   # Doubles d'un même rang pris par une fusion
@@ -370,13 +370,10 @@ gui:
         - "&7inventaire déjà enregistrée. &8&l»"
         - ""
         - "&d%needed% doubles &7d'un même rang donnent"
-        - "&7une décoration du rang au-dessus qui"
-        - "&7manque à votre collection."
-        - ""
-        - "&7La fusion ne donne jamais deux fois"
-        - "&7la même décoration."
+        - "&7une décoration du rang au-dessus,"
+        - "&7tirée au hasard."
     # Un bouton par rang de départ. %from% et %to% = rangs (gui.rangs), %needed%, %have% = doubles sur le joueur
-    # (« 3 doubles »), %state% = ligne 'ready', 'confirm', 'missing' (%missing% = doubles manquants) ou 'complete'.
+    # (« 3 doubles »), %state% = ligne 'ready', 'confirm' ou 'missing' (%missing% = doubles manquants).
     # La ligne %shde_uses% devient, seulement quand la fusion est possible, la ligne 'uses_title' puis la liste des
     # doubles qu'elle prendrait ('uses_line', %amount% et %item%) ; sinon elle disparaît avec la ligne vide qui la suit.
     button:
@@ -394,7 +391,6 @@ gui:
     ready: "&8&o(( &a&oCliquez pour fusionner &8&o))"
     confirm: "&8&o(( &6&oCliquez encore pour confirmer &8&o))"
     missing: "&8&o(( &c&oIl vous manque %missing% &8&o))"
-    complete: "&8&o(( &7&oToutes les %to% déjà obtenues &8&o))"
   paliers:
     title: "&8&lDécorations &8| Paliers"
     # Taille du menu ; des paliers en trop passent sur d'autres pages (flèches gui.shop_previous et gui.shop_next)
