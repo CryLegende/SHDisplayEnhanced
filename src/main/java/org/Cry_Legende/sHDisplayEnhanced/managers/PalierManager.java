@@ -191,7 +191,7 @@ public class PalierManager {
                 Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command.replace("%player%", player.getName()));
             }
         }
-        plugin.getConfigManager().play(player, "palier", Sound.UI_TOAST_CHALLENGE_COMPLETE);
+        plugin.getConfigManager().play(player, "palier", Sound.ENTITY_PLAYER_LEVELUP);
         Palier next = next(uuid, registered);
         if (next != null) {
             player.sendMessage(plugin.message("palier_next")

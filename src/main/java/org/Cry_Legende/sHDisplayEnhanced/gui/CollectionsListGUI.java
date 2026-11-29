@@ -42,7 +42,7 @@ public class CollectionsListGUI extends AbstractGUI {
         if (statsSlot >= 0 && statsSlot < size) {
             inventory.setItem(statsSlot, MainMenuGUI.statsItem(player, plugin, MainMenuGUI.values(player, plugin)));
         }
-        back(() -> new MainMenuGUI(player, plugin).open());
+        back(() -> new MainMenuGUI(player, plugin).open(true));
 
         List<Collection> ordered = new ArrayList<>(plugin.getCollectionManager().getAllCollections().values());
         ordered.sort(Comparator.comparingInt(Collection::getOrder).thenComparing(Collection::getId));
@@ -88,7 +88,7 @@ public class CollectionsListGUI extends AbstractGUI {
             }
             int slot = cells.get(i);
             inventory.setItem(slot, displayItem);
-            actions.put(slot, event -> new SingleCollectionGUI(player, collection, plugin).open());
+            actions.put(slot, event -> new SingleCollectionGUI(player, collection, plugin).open(true));
         }
         frame();
     }

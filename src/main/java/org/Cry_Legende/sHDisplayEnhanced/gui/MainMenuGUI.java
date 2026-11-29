@@ -32,8 +32,8 @@ public class MainMenuGUI extends AbstractGUI {
     }
 
     @Override
-    public void open() {
-        super.open();
+    public void open(boolean navigation) {
+        super.open(navigation);
         plugin.getPalierManager().check(player);
     }
 
@@ -43,13 +43,13 @@ public class MainMenuGUI extends AbstractGUI {
         ConfigManager cfg = plugin.getConfigManager();
         Map<String, String> values = values(player, plugin);
 
-        put("collections", 10, values, () -> new CollectionsListGUI(player, plugin).open());
+        put("collections", 10, values, () -> new CollectionsListGUI(player, plugin).open(true));
         if (plugin.getFusionManager().isEnabled()) {
-            put("fusion", 12, values, () -> new FusionGUI(player, plugin).open());
+            put("fusion", 12, values, () -> new FusionGUI(player, plugin).open(true));
         }
-        put("shop", 14, values, () -> new ShopGUI(player, plugin).open());
+        put("shop", 14, values, () -> new ShopGUI(player, plugin).open(true));
         if (plugin.getPalierManager().isEnabled()) {
-            put("paliers", 16, values, () -> new PaliersGUI(player, plugin).open());
+            put("paliers", 16, values, () -> new PaliersGUI(player, plugin).open(true));
         }
         int statsSlot = cfg.slot(ITEMS + "stats", 4);
         if (statsSlot >= 0 && statsSlot < inventory.getSize()) {

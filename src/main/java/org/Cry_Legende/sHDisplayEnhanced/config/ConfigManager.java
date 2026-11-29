@@ -179,17 +179,34 @@ public class ConfigManager {
         return n + " " + (n > 1 ? many : one);
     }
 
-    /** Son sons.<cle> du config.yml, ou celui donné si la clé manque ou ne désigne aucun son. */
+    /** Son sons.<cle> du config.yml (NOM;volume;hauteur : seul le nom compte ici), ou celui donné si la clé manque ou ne désigne aucun son. */
     public Sound sound(String key, Sound def) {
-        Sound found = sound(plugin.getConfig().getString("sons." + key));
+        String raw = plugin.getConfig().getString("sons." + key);
+        Sound found = sound(raw == null ? null : raw.split(";")[0]);
         return found == null ? def : found;
     }
 
-    /** Joue au joueur le son sons.<cle> ; une clé vide ne joue rien. */
+    /**
+     * Joue au joueur le son sons.<cle>, au format NOM;volume;hauteur (NOM seul : volume et hauteur à 1).
+     * Une clé vide ou none ne joue rien.
+     */
     public void play(org.bukkit.entity.Player player, String key, Sound def) {
         String raw = plugin.getConfig().getString("sons." + key);
-        if (raw != null && raw.isBlank()) return;
-        player.playSound(player.getLocation(), sound(key, def), 1f, 1f);
+        if (raw != null && (raw.isBlank() || raw.trim().equalsIgnoreCase("none"))) return;
+        float volume = 1f;
+        float pitch = 1f;
+        if (raw != null) {
+            String[] parts = raw.split(";");
+            try {
+                if (parts.length > 1) volume = Float.parseFloat(parts[1].trim());
+                if (parts.length > 2) pitch = Float.parseFloat(parts[2].trim());
+            } catch (NumberFormatException e) {
+                plugin.getLogger().warning("Volume ou hauteur illisible pour sons." + key + " : " + raw);
+                volume = 1f;
+                pitch = 1f;
+            }
+        }
+        player.playSound(player.getLocation(), sound(key, def), volume, pitch);
     }
 
     /** Clé de données que porte l'objet d'une décoration (son identifiant), ou null. */

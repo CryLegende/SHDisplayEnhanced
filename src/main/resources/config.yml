@@ -114,22 +114,24 @@ paliers:
       commandes:
         - "give %player% diamond 1"
 
-# Sons joués au joueur (nom Bukkit ou clé minecraft:...). Vide = aucun son.
+# Sons joués au joueur : NOM_DU_SON;volume;hauteur (nom Bukkit ou clé minecraft:..., NOM seul = volume et hauteur à 1). Vide ou none = aucun son.
 sons:
-  # Ouverture de chaque menu de /deco et changement de page (le bouton cliqué ne joue rien de son côté)
-  ouverture: "UI_TOAST_IN"
+  # Changement de page, ouverture d'un sous-menu, bouton Retour (ouvrir /deco par la commande ne fait aucun bruit)
+  navigation: "ITEM_BOOK_PAGE_TURN;0.8;1.0"
   # Premier clic d'une action qui demande un second clic (fusion, vente, enregistrement sans curseur)
-  clic: "UI_BUTTON_CLICK"
+  clic: "UI_BUTTON_CLICK;0.25;1.0"
   # Décoration enregistrée (sans palier atteint)
-  enregistrement: "ENTITY_PLAYER_LEVELUP"
+  enregistrement: "ENTITY_EXPERIENCE_ORB_PICKUP;0.35;1.2"
   # Action refusée (mauvaise décoration, pas assez de doubles…)
-  refus: "ENTITY_VILLAGER_NO"
-  vente: "ENTITY_VILLAGER_TRADE"
-  fusion: "BLOCK_SMITHING_TABLE_USE"
+  refus: "ENTITY_VILLAGER_NO;0.6;1.0"
+  # Décoration vendue
+  vente: "ENTITY_EXPERIENCE_ORB_PICKUP;0.35;1.2"
+  # Fusion réussie
+  fusion: "ENTITY_EXPERIENCE_ORB_PICKUP;0.35;1.2"
   # Série terminée
-  serie: "UI_TOAST_CHALLENGE_COMPLETE"
+  serie: "UI_TOAST_CHALLENGE_COMPLETE;0.5;1.0"
   # Palier reçu (un seul son, même pour plusieurs paliers d'un coup)
-  palier: "UI_TOAST_CHALLENGE_COMPLETE"
+  palier: "ENTITY_PLAYER_LEVELUP;0.5;1.0"
 
 # Titres à l'écran (titre, sous-titre ; vides = aucun titre). %item% = décoration obtenue ; %collection% et
 # %rewards% = série terminée et sa récompense.

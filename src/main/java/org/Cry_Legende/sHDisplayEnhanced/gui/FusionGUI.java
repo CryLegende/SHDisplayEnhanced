@@ -62,7 +62,7 @@ public class FusionGUI extends AbstractGUI {
             actions.put(slot, e -> click(fromRank));
         }
 
-        back(() -> new MainMenuGUI(player, plugin).open());
+        back(() -> new MainMenuGUI(player, plugin).open(true));
         frame();
     }
 
@@ -152,7 +152,7 @@ public class FusionGUI extends AbstractGUI {
             return;
         }
         CollectionItem won = result.item();
-        cfg.play(player, "fusion", Sound.BLOCK_SMITHING_TABLE_USE);
+        cfg.play(player, "fusion", Sound.ENTITY_EXPERIENCE_ORB_PICKUP);
         player.sendMessage(plugin.message("fusion_done").replace("%item%", won.getDisplayName()));
         if (won.getRank() >= plugin.getConfig().getInt("fusion.titre-a-partir-du-rang", 3)) {
             plugin.showTitle(player, "fusion", Map.of("%item%", won.getDisplayName()));

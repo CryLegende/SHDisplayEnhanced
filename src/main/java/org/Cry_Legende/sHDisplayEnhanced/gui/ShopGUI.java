@@ -60,11 +60,11 @@ public class ShopGUI extends AbstractGUI {
             actions.put(slot, e -> sell(item));
         }
 
-        back(() -> new MainMenuGUI(player, plugin).open());
+        back(() -> new MainMenuGUI(player, plugin).open(true));
         pageButtons(page, pages, delta -> {
             page += delta;
             refresh();
-            cfg.play(player, "ouverture", org.bukkit.Sound.UI_TOAST_IN);
+            cfg.play(player, "navigation", org.bukkit.Sound.ITEM_BOOK_PAGE_TURN);
         });
         frame();
     }
@@ -125,7 +125,7 @@ public class ShopGUI extends AbstractGUI {
         pendingId = null;
         if (remove(decoration)) {
             item.executeSellCommands(player);
-            cfg.play(player, "vente", Sound.ENTITY_VILLAGER_TRADE);
+            cfg.play(player, "vente", Sound.ENTITY_EXPERIENCE_ORB_PICKUP);
         } else {
             cfg.play(player, "refus", Sound.ENTITY_VILLAGER_NO);
             player.sendMessage(plugin.message("sell_item_missing"));

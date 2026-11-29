@@ -79,12 +79,12 @@ public class PaliersGUI extends AbstractGUI {
             inventory.setItem(cells.get(i), withReward(cfg.item("gui.paliers." + state, values), palier, state));
         }
 
-        back(() -> new MainMenuGUI(player, plugin).open());
+        back(() -> new MainMenuGUI(player, plugin).open(true));
         pageButtons(page, pages, delta -> {
             page += delta;
             inventory.clear();
             build();
-            cfg.play(player, "ouverture", Sound.UI_TOAST_IN);
+            cfg.play(player, "navigation", Sound.ITEM_BOOK_PAGE_TURN);
         });
         frame();
     }

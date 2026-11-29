@@ -35,11 +35,20 @@ public abstract class AbstractGUI implements InventoryHolder {
 
     protected abstract void build();
 
-    /** Ouvre le menu avec le son sons.ouverture (le bouton qui y mène ne joue rien de son côté). */
+    /** Ouvre le menu sans bruit : l'ouverture par la commande ne fait rien entendre. */
     public void open() {
+        open(false);
+    }
+
+    /**
+     * @param navigation vrai quand le joueur vient d'un autre menu (sous-menu, retour) : joue le son sons.navigation
+     */
+    public void open(boolean navigation) {
         build();
         player.openInventory(inventory);
-        config().play(player, "ouverture", Sound.UI_TOAST_IN);
+        if (navigation) {
+            config().play(player, "navigation", Sound.ITEM_BOOK_PAGE_TURN);
+        }
     }
 
     protected static ConfigManager config() {

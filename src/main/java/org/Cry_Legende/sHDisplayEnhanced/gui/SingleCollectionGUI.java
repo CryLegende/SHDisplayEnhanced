@@ -102,7 +102,7 @@ public class SingleCollectionGUI extends AbstractGUI {
             }
         }
 
-        back(() -> new CollectionsListGUI(player, plugin).open());
+        back(() -> new CollectionsListGUI(player, plugin).open(true));
         frame();
     }
 
@@ -264,7 +264,7 @@ public class SingleCollectionGUI extends AbstractGUI {
         boolean reaching = paliers.isEnabled() && paliers.getPaliers().stream()
             .anyMatch(p -> p.count() <= registered && !playerManager.hasPalier(uuid, p.count()));
         if (!reaching) {
-            configManager.play(player, "enregistrement", Sound.ENTITY_PLAYER_LEVELUP);
+            configManager.play(player, "enregistrement", Sound.ENTITY_EXPERIENCE_ORB_PICKUP);
         }
         PalierManager.Palier next = paliers.isEnabled() && !reaching ? paliers.next(uuid, registered) : null;
         String message = next == null ? plugin.message("item_registered") : plugin.message("item_registered_next")
