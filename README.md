@@ -100,7 +100,9 @@ plugins/SHDisplayEnhanced/
     └── <a href="src/main/resources/collections/ferme.yml">ferme.yml</a>
 </pre>
 
-Une série rangée dans un sous-dossier de `collections/` (par exemple `collections/evenements/noel_2026.yml`) est en pause : elle n'est pas chargée, et ses objets de `shop.yml` sont ignorés sans alerte jusqu'à son retour dans `collections/`.
+Les sous-dossiers de `collections/` (par exemple `collections/evenements/noel_2026.yml`) servent seulement à ranger les fichiers : toutes les séries sont chargées toute l'année, et on peut enregistrer et revendre leurs décorations à tout moment.
+
+Dans `gui.collection.sources`, `%doubles%` devient le nombre de doubles du rang en dessous qu'une fusion demande (`fusion.nombre-par-rang`).
 
 ## Compilation
 

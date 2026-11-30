@@ -244,9 +244,14 @@ public class SingleCollectionGUI extends AbstractGUI {
         return -1;
     }
 
+    /** %doubles% = doubles du rang en dessous qu'une fusion demande (fusion.nombre-par-rang), toujours à jour. */
     private List<String> sources(CollectionItem decoration) {
-        if (!collection.getSources().isEmpty()) return collection.getSources();
-        return plugin.getConfig().getStringList("gui.collection.sources." + decoration.getRank());
+        List<String> lines = !collection.getSources().isEmpty() ? collection.getSources()
+            : plugin.getConfig().getStringList("gui.collection.sources." + decoration.getRank());
+        String doubles = String.valueOf(plugin.getFusionManager().needed(Math.max(1, decoration.getRank() - 1)));
+        List<String> out = new java.util.ArrayList<>(lines.size());
+        for (String line : lines) out.add(line.replace("%doubles%", doubles));
+        return out;
     }
 
     private void completeItem(CollectionItem collectionItem, ItemStack itemToConsume) {

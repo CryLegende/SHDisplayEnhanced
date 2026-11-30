@@ -40,24 +40,23 @@ public class CollectionManager {
             return;
         }
 
-        for (File file : collectionsDir.listFiles()) {
-            if (file.isFile() && file.getName().endsWith(".yml")) {
-                FileConfiguration collectionConfig = YamlConfiguration.loadConfiguration(file);
-                String collectionId = collectionConfig.getString("collection_id");
+        for (File file : seriesFiles(collectionsDir)) {
+            String name = relativeName(collectionsDir, file);
+            FileConfiguration collectionConfig = YamlConfiguration.loadConfiguration(file);
+            String collectionId = collectionConfig.getString("collection_id");
 
-                if (collectionId == null || collectionId.isEmpty()) {
-                    plugin.getLogger().warning("Le fichier '" + file.getName() + "' n'a pas de 'collection_id' et sera ignoré.");
-                    continue;
-                }
-
-                if (loaded.containsKey(collectionId)) {
-                    plugin.getLogger().warning("ID de collection dupliqué : '" + collectionId + "'. Le fichier '" + file.getName() + "' sera ignoré.");
-                    continue;
-                }
-
-                Collection collection = new Collection(collectionConfig);
-                loaded.put(collection.getId(), collection);
+            if (collectionId == null || collectionId.isEmpty()) {
+                plugin.getLogger().warning("Le fichier '" + name + "' n'a pas de 'collection_id' et sera ignoré.");
+                continue;
             }
+
+            if (loaded.containsKey(collectionId)) {
+                plugin.getLogger().warning("ID de collection dupliqué : '" + collectionId + "'. Le fichier '" + name + "' sera ignoré.");
+                continue;
+            }
+
+            Collection collection = new Collection(collectionConfig);
+            loaded.put(collection.getId(), collection);
         }
         Map<String, CollectionItem> identifiers = new HashMap<>();
         java.util.Set<org.bukkit.Material> types = java.util.EnumSet.noneOf(org.bukkit.Material.class);
@@ -75,7 +74,6 @@ public class CollectionManager {
         collections = loaded;
         byIdentifier = identifiers;
         materials = types;
-        parked = parkedIds(collectionsDir);
         plugin.getLogger().info(collections.size() + " collection(s) chargée(s).");
     }
 
@@ -130,25 +128,26 @@ public class CollectionManager {
         return null;
     }
 
-    /** Séries mises de côté dans un sous-dossier de collections/ (événements hors saison) : jamais chargées, ignorées sans alerte. */
-    private java.util.Set<String> parked = java.util.Set.of();
-
-    public boolean isParked(String collectionId) {
-        return parked.contains(collectionId);
+    /**
+     * Fichiers de séries : ceux de collections/ puis ceux de ses sous-dossiers (par exemple evenements/), tous chargés.
+     * Un sous-dossier sert seulement à ranger les fichiers. Ordre stable : dossier par dossier, fichiers par nom.
+     */
+    public static java.util.List<File> seriesFiles(File collectionsDir) {
+        java.util.List<File> out = new java.util.ArrayList<>();
+        File[] entries = collectionsDir.listFiles();
+        if (entries == null) return out;
+        java.util.Arrays.sort(entries);
+        java.util.List<File> dirs = new java.util.ArrayList<>();
+        for (File entry : entries) {
+            if (entry.isDirectory()) dirs.add(entry);
+            else if (entry.isFile() && entry.getName().endsWith(".yml")) out.add(entry);
+        }
+        for (File dir : dirs) out.addAll(seriesFiles(dir));
+        return out;
     }
 
-    private static java.util.Set<String> parkedIds(File collectionsDir) {
-        java.util.Set<String> ids = new java.util.TreeSet<>();
-        File[] dirs = collectionsDir.listFiles(File::isDirectory);
-        if (dirs == null) return ids;
-        for (File dir : dirs) {
-            File[] files = dir.listFiles((d, name) -> name.endsWith(".yml"));
-            if (files == null) continue;
-            for (File file : files) {
-                String id = YamlConfiguration.loadConfiguration(file).getString("collection_id");
-                if (id != null && !id.isEmpty()) ids.add(id);
-            }
-        }
-        return ids;
+    /** Chemin d'un fichier de série relatif à collections/ (« evenements/halloween.yml »), pour les messages. */
+    public static String relativeName(File collectionsDir, File file) {
+        return collectionsDir.toPath().relativize(file.toPath()).toString().replace(File.separatorChar, '/');
     }
 }

@@ -243,15 +243,8 @@ public final class SHDisplayEnhanced extends JavaPlugin {
         List<File> files = new ArrayList<>();
         files.add(new File(getDataFolder(), "config.yml"));
         files.add(new File(getDataFolder(), "shop.yml"));
-        File[] series = new File(getDataFolder(), "collections").listFiles();
-        if (series != null) {
-            Arrays.sort(series);
-            for (File file : series) {
-                if (file.isFile() && file.getName().endsWith(".yml")) {
-                    files.add(file);
-                }
-            }
-        }
+        File collectionsDir = new File(getDataFolder(), "collections");
+        files.addAll(CollectionManager.seriesFiles(collectionsDir));
         for (File file : files) {
             if (!file.exists()) {
                 continue;
@@ -259,7 +252,8 @@ public final class SHDisplayEnhanced extends JavaPlugin {
             try {
                 new YamlConfiguration().load(file);
             } catch (IOException | InvalidConfigurationException e) {
-                String name = file.getParentFile().getName().equals("collections") ? "collections/" + file.getName() : file.getName();
+                String name = file.getParentFile().equals(getDataFolder()) ? file.getName()
+                    : "collections/" + CollectionManager.relativeName(collectionsDir, file);
                 return name + " : " + describe(e);
             }
         }

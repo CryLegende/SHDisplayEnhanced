@@ -6,8 +6,8 @@
 # enregistrée quitte son inventaire), reçoit la récompense de chaque série terminée et un palier de collection toutes
 # les N décorations enregistrées, fusionne ses doubles d'un même rang en une décoration du rang au-dessus et revend
 # ses doubles au serveur. Les séries sont dans collections/*.yml, les prix de vente dans shop.yml, les textes de chat
-# dans messages.yml. Une série rangée dans un sous-dossier de collections/ (événement hors saison) est en pause :
-# elle n'est pas chargée et ses objets de shop.yml attendent son retour sans alerte dans la console.
+# dans messages.yml. Les sous-dossiers de collections/ (par exemple evenements/) servent seulement à ranger les
+# fichiers : toutes les séries sont chargées, toute l'année.
 # Avec SHNetwork, les décorations enregistrées, les séries récompensées et les paliers donnés sont dans la base du
 # réseau (voir la section 'reseau' en bas du fichier).
 #
@@ -79,8 +79,8 @@ vente:
   # Rang à partir duquel une vente demande un second clic de confirmation
   confirmation-a-partir-du-rang: 4
 
-# Paliers de collection : une récompense à chaque nombre de décorations enregistrées (toutes séries, en pause
-# comprises). Un palier atteint et pas encore donné l'est à la connexion, à l'ouverture de /deco ou au prochain
+# Paliers de collection : une récompense à chaque nombre de décorations enregistrées (toutes séries, séries
+# retirées comprises). Un palier atteint et pas encore donné l'est à la connexion, à l'ouverture de /deco ou au prochain
 # enregistrement, une seule fois. On peut ajouter des paliers ; ne jamais changer le nombre d'un palier existant
 # (les paliers déjà donnés sont notés par leur nombre).
 paliers:
@@ -94,7 +94,7 @@ paliers:
   # Ajouté à une récompense reçue plusieurs fois d'un coup (%n = nombre de fois)
   fois: " &7×%n"
   # Un palier au-delà des décorations que le joueur peut enregistrer (séries chargées, plus celles déjà
-  # enregistrées dans les séries en pause) ne se montre pas.
+  # enregistrées dans des séries retirées) ne se montre pas.
   # Nombre de décorations enregistrées : 'recompense' (lignes montrées dans les menus et les messages) et
   # 'commandes' (console, %player% = le joueur)
   liste:
@@ -247,7 +247,8 @@ gui:
       - ""
       - "&aVous l'avez dans votre inventaire."
       - "&8&o(( &6&oCliquez encore, elle quittera votre inventaire &8&o))"
-    # D'où viennent les décorations de chaque rang (une série d'événement donne les siennes avec 'sources:')
+    # D'où viennent les décorations de chaque rang (une série d'événement donne les siennes avec 'sources:').
+    # %doubles% = nombre de doubles du rang en dessous qu'une fusion demande (fusion.nombre-par-rang).
     sources:
       1:
         - "&fles box"

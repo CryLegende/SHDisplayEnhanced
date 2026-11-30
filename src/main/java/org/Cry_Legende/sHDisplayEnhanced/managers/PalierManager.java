@@ -69,7 +69,7 @@ public class PalierManager {
 
     /**
      * Décorations que ce joueur peut enregistrer en tout : celles des séries chargées, plus celles qu'il a déjà
-     * enregistrées dans des séries en pause.
+     * enregistrées dans des séries qui n'existent plus.
      */
     public int reachable(UUID uuid) {
         Map<String, Collection> loaded = plugin.getCollectionManager().getAllCollections();

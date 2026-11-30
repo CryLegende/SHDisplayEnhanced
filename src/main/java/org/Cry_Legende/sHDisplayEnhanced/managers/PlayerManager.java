@@ -121,7 +121,7 @@ public class PlayerManager {
         return network != null ? network.isLoaded(uuid) : playerDataCache.containsKey(uuid);
     }
 
-    /** Nombre de décorations enregistrées par le joueur, toutes séries confondues (séries en pause comprises). */
+    /** Nombre de décorations enregistrées par le joueur, toutes séries confondues (séries retirées comprises). */
     public int getRegisteredCount(UUID uuid) {
         Map<String, Long> data = playerDataCache.get(uuid);
         if (data == null) return 0;
