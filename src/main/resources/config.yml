@@ -136,7 +136,10 @@ sons:
 # Titres à l'écran (titre, sous-titre ; vides = aucun titre). %item% = décoration obtenue ; %collection% et
 # %rewards% = série terminée et sa récompense.
 titres:
+  # Durées d'un titre en ticks (20 = 1 seconde) : apparition, affichage, disparition
+  apparition-ticks: 10
   duree-ticks: 50
+  disparition-ticks: 15
   fusion:
     titre: "&d&lFusion"
     sous-titre: "%item%"

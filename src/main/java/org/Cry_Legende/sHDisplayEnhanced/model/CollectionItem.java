@@ -1,16 +1,14 @@
 package org.Cry_Legende.sHDisplayEnhanced.model;
 
+import org.Cry_Legende.sHDisplayEnhanced.NomsJeu;
 import org.Cry_Legende.sHDisplayEnhanced.SHDisplayEnhanced;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import java.util.Locale;
 import java.util.stream.Collectors;
 
 /**
@@ -71,7 +69,8 @@ public class CollectionItem {
 
             if (itemConfig.isConfigurationSection("enchantments")) {
                 for (String enchantKey : itemConfig.getConfigurationSection("enchantments").getKeys(false)) {
-                    Enchantment enchantment = enchantment(enchantKey);
+                    Enchantment enchantment = NomsJeu.enchantement(enchantKey, SHDisplayEnhanced.getInstance().getLogger(),
+                        "série " + collectionId + ", " + itemConfig.getCurrentPath() + ".enchantments");
                     if (enchantment != null) {
                         meta.addEnchant(enchantment, itemConfig.getInt("enchantments." + enchantKey), true);
                     }
@@ -90,14 +89,6 @@ public class CollectionItem {
             itemStack.setItemMeta(meta);
         }
         return itemStack;
-    }
-
-    /** Enchantement lu en config : clé (minecraft:lure, lure) ou ancien nom (LURE, DAMAGE_ALL). */
-    @SuppressWarnings("deprecation")
-    private static Enchantment enchantment(String raw) {
-        NamespacedKey key = NamespacedKey.fromString(raw.trim().toLowerCase(Locale.ROOT));
-        Enchantment found = key == null ? null : Registry.ENCHANTMENT.get(key);
-        return found != null ? found : Enchantment.getByName(raw.trim().toUpperCase(Locale.ROOT));
     }
 
     // Getters

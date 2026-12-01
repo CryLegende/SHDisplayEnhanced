@@ -1,10 +1,10 @@
 package org.Cry_Legende.sHDisplayEnhanced.config;
 
+import org.Cry_Legende.sHDisplayEnhanced.NomsJeu;
 import org.Cry_Legende.sHDisplayEnhanced.SHDisplayEnhanced;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -56,6 +56,17 @@ public class ConfigManager {
         if (clickSound == null) {
             plugin.getLogger().warning("Le son '" + config.getString("gui.click_sound") + "' n'est pas valide. Utilisation de UI_BUTTON_CLICK par défaut.");
             clickSound = Sound.UI_BUTTON_CLICK;
+        }
+        // Un son inconnu (faute de frappe, son renommé par une mise à jour du jeu) est signalé une fois ici ; au moment
+        // de le jouer, le son par défaut le remplace sans rien écrire.
+        ConfigurationSection sounds = config.getConfigurationSection("sons");
+        if (sounds != null) {
+            for (String key : sounds.getKeys(false)) {
+                String raw = sounds.getString(key);
+                if (raw != null && !raw.isBlank() && !raw.trim().equalsIgnoreCase("none")) {
+                    NomsJeu.son(raw.split(";")[0], plugin.getLogger(), "config.yml, sons." + key);
+                }
+            }
         }
 
         mainMenuTitle = loadString(config, "gui.main_menu.title", "&8&lMenu &8| Décorations");
@@ -214,19 +225,9 @@ public class ConfigManager {
         return identifierKey;
     }
 
-    /** Son lu en config : ancien nom (ENTITY_PLAYER_LEVELUP) ou clé (minecraft:entity.player.levelup). */
+    /** Son lu en config : ancien nom (ENTITY_PLAYER_LEVELUP) ou clé (minecraft:entity.player.levelup), null si inconnu. */
     public static Sound sound(String raw) {
-        if (raw == null || raw.isBlank()) return null;
-        String s = raw.trim();
-        if (s.indexOf(':') >= 0 || s.indexOf('.') >= 0) {
-            NamespacedKey key = NamespacedKey.fromString(s.toLowerCase(Locale.ROOT));
-            return key == null ? null : Registry.SOUND_EVENT.get(key);
-        }
-        try {
-            return (Sound) Sound.class.getField(s.toUpperCase(Locale.ROOT)).get(null);
-        } catch (ReflectiveOperationException | ClassCastException e) {
-            return null;
-        }
+        return NomsJeu.son(raw, null, null);
     }
 
     private String loadString(FileConfiguration config, String path, String defaultValue) {

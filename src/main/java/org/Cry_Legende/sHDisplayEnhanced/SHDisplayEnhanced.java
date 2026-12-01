@@ -41,6 +41,16 @@ public final class SHDisplayEnhanced extends JavaPlugin {
 
     private static SHDisplayEnhanced instance;
 
+    /**
+     * Sections de contenu de config.yml : leurs clés sont des entrées du serveur (paliers, boutons du menu, rangs), les
+     * exemples du jar n'y sont jamais recopiés.
+     */
+    private static final String[] CONFIG_CONTENTS = {
+        "paliers.liste", "gui.main_menu.items", "fusion.nombre-par-rang", "gui.rangs", "gui.collection.sources"};
+
+    /** config.yml lu par FichierConfig (rendu par getConfig()). */
+    private volatile YamlConfiguration settings;
+
     private ConfigManager configManager;
     private CollectionManager collectionManager;
     private ShopManager shopManager;
@@ -125,9 +135,35 @@ public final class SHDisplayEnhanced extends JavaPlugin {
         }
     }
 
-    /** Message de messages.yml avec ses codes couleur. */
+    /** Message de messages.yml avec ses codes couleur ; un texte absent du fichier du serveur vient du jar. */
     public String message(String key) {
-        return ChatColor.translateAlternateColorCodes('&', messages.getString(key, ""));
+        String text = messages.getString(key);
+        return ChatColor.translateAlternateColorCodes('&', text == null ? "" : text);
+    }
+
+    @Override
+    public FileConfiguration getConfig() {
+        return settings != null ? settings : super.getConfig();
+    }
+
+    /** config.yml au démarrage : un fichier illisible donne les valeurs du jar, comme avant. */
+    private void loadSettings() {
+        try {
+            settings = readSettings();
+        } catch (IOException | InvalidConfigurationException e) {
+            getLogger().log(Level.SEVERE, "config.yml illisible, valeurs du jar utilisées : " + describe(e));
+            YamlConfiguration fallback = new YamlConfiguration();
+            YamlConfiguration defaults = jarFile("config.yml");
+            if (defaults != null) {
+                fallback.setDefaults(defaults);
+            }
+            settings = fallback;
+        }
+    }
+
+    /** Lit config.yml (une erreur de syntaxe est levée) et y ajoute les options nouvelles du jar. */
+    private YamlConfiguration readSettings() throws IOException, InvalidConfigurationException {
+        return FichierConfig.charger(this, "config.yml", CONFIG_CONTENTS);
     }
 
     private void loadMessages() {
@@ -136,7 +172,7 @@ public final class SHDisplayEnhanced extends JavaPlugin {
         } catch (IOException | InvalidConfigurationException e) {
             getLogger().log(Level.SEVERE, "messages.yml illisible, textes du jar utilisés : " + describe(e));
             YamlConfiguration fallback = new YamlConfiguration();
-            YamlConfiguration defaults = jarMessages();
+            YamlConfiguration defaults = jarFile("messages.yml");
             if (defaults != null) {
                 fallback.setDefaults(defaults);
             }
@@ -144,29 +180,27 @@ public final class SHDisplayEnhanced extends JavaPlugin {
         }
     }
 
-    /** Lit messages.yml en mode strict (une erreur de syntaxe est levée) ; un texte absent vient du fichier du jar. */
+    /**
+     * Lit messages.yml en mode strict (une erreur de syntaxe est levée) et y ajoute les textes nouveaux du jar ; un texte
+     * encore absent vient du fichier du jar.
+     */
     private YamlConfiguration readMessages() throws IOException, InvalidConfigurationException {
-        File file = new File(getDataFolder(), "messages.yml");
-        if (!file.exists()) {
-            saveResource("messages.yml", false);
-        }
-        YamlConfiguration loaded = new YamlConfiguration();
-        loaded.load(file);
-        // Un messages.yml plus ancien n'a pas les textes ajoutés depuis : ils viennent du fichier du jar
-        YamlConfiguration defaults = jarMessages();
-        if (defaults != null) {
-            loaded.setDefaults(defaults);
-        }
-        return loaded;
+        return FichierConfig.charger(this, "messages.yml");
     }
 
-    private YamlConfiguration jarMessages() {
-        try (InputStream in = getResource("messages.yml")) {
+    private YamlConfiguration jarFile(String name) {
+        try (InputStream in = getResource(name)) {
             return in == null ? null : YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
         } catch (IOException e) {
-            getLogger().warning("messages.yml par défaut illisible : " + e.getMessage());
+            getLogger().warning(name + " par défaut illisible : " + e.getMessage());
             return null;
         }
+    }
+
+    /** « fichier : erreur » sur une seule ligne (l'erreur de FichierConfig nomme déjà le fichier). */
+    private static String named(String file, Exception e) {
+        String text = describe(e);
+        return text.startsWith(file + " : ") ? text : file + " : " + text;
     }
 
     /** Cause d'une erreur de lecture sur une seule ligne. */
@@ -197,7 +231,8 @@ public final class SHDisplayEnhanced extends JavaPlugin {
             subtitle = subtitle.replace(value.getKey(), value.getValue());
         }
         player.sendTitle(ChatColor.translateAlternateColorCodes('&', title), ChatColor.translateAlternateColorCodes('&', subtitle),
-            10, Math.max(20, getConfig().getInt("titres.duree-ticks", 50)), 15);
+            Math.max(0, getConfig().getInt("titres.apparition-ticks", 10)), Math.max(20, getConfig().getInt("titres.duree-ticks", 50)),
+            Math.max(0, getConfig().getInt("titres.disparition-ticks", 15)));
     }
 
     public NetworkDisplay getNetwork() {
@@ -205,7 +240,7 @@ public final class SHDisplayEnhanced extends JavaPlugin {
     }
 
     private void loadConfigurations() {
-        saveDefaultConfig();
+        loadSettings();
         File collectionsDir = new File(getDataFolder(), "collections");
         if (!collectionsDir.exists()) {
             collectionsDir.mkdirs();
@@ -261,7 +296,13 @@ public final class SHDisplayEnhanced extends JavaPlugin {
         try {
             loadedMessages = readMessages();
         } catch (IOException | InvalidConfigurationException e) {
-            return "messages.yml : " + describe(e);
+            return named("messages.yml", e);
+        }
+        YamlConfiguration loadedSettings;
+        try {
+            loadedSettings = readSettings();
+        } catch (IOException | InvalidConfigurationException e) {
+            return named("config.yml", e);
         }
 
         // Sauvegarde des données avant de recharger pour ne rien perdre
@@ -269,7 +310,7 @@ public final class SHDisplayEnhanced extends JavaPlugin {
             playerManager.savePlayerDataSync(player.getUniqueId());
         }
 
-        reloadConfig();
+        settings = loadedSettings;
         messages = loadedMessages;
         configManager.load();
         collectionManager.loadCollections();
